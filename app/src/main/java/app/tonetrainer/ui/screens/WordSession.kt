@@ -149,7 +149,18 @@ class WordSessionVM(val mode: Mode) : ViewModel() {
         ref ?: return
         viewModelScope.launch {
             playing = true
-            try { app.player.play(ref) } catch (e: Exception) { message = "Não foi possível tocar o áudio (${e.message}). Verifique a conexão." }
+            try {
+                app.player.play(ref)
+                message = null
+            } catch (e: Exception) {
+                // Try the other recordings of this word before giving up (e.g. offline: bundled syllables).
+                val fallback = s.current?.audio.orEmpty().filter { it.key != ref.key }
+                var ok = false
+                for (alt in fallback) {
+                    try { app.player.play(alt); audio = alt; lastSpeaker = alt.speaker; ok = true; break } catch (_: Exception) {}
+                }
+                message = if (ok) null else "Não foi possível tocar o áudio (${e.message}). Verifique a conexão ou ative outras vozes."
+            }
             playing = false
         }
     }

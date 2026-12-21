@@ -303,7 +303,7 @@ def main():
             continue
         if any(e["taiwan"] for e in by_simp[word]):
             continue
-        url = f"{AUDIO_CMN_RAW}/64k/{urllib.parse.quote(f)}"
+        url = f"{AUDIO_CMN_RAW}/64k/hsk/{urllib.parse.quote(f)}"
         c.execute("INSERT INTO word_audio(simp,pinyin,speaker,url) VALUES (?,?,?,?)",
                   (word, py, "Yue Tan", url))
         wa += 1

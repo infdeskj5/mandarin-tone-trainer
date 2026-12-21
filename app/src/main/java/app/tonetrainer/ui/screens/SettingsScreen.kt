@@ -128,6 +128,13 @@ fun SettingsScreen(onBack: () -> Unit) {
                     for (x in listOf(5, 10, 20, 30, 50)) FilterChip(selected = prefs.newCardsPerDay == x, onClick = { prefs.newCardsPerDay = x }, label = { Text("$x") })
                 }
             }
+            Labeled("Tema") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Sistema", "Claro", "Escuro").forEachIndexed { i, label ->
+                        FilterChip(selected = prefs.themeMode == i, onClick = { prefs.themeMode = i }, label = { Text(label) })
+                    }
+                }
+            }
             Labeled("Velocidade das frases") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (x in listOf(0.7f, 0.85f, 1f)) FilterChip(selected = prefs.sentenceSpeed == x, onClick = { prefs.sentenceSpeed = x }, label = { Text("${(x * 100).toInt()}%") })

@@ -1,3 +1,4 @@
 <resources>
     <color name="ic_bg">#B3261E</color>
+    <color name="window_bg">#FFF8F7</color>
 </resources>

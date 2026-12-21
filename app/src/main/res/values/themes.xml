@@ -1,6 +1,10 @@
 <resources>
+    <!-- Startup window colours; Compose (AppTheme) takes over once the first frame is drawn. -->
     <style name="Theme.ToneTrainer" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#B3261E</item>
-        <item name="android:windowBackground">#FFFBFF</item>
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:colorBackground">@color/window_bg</item>
+        <item name="android:statusBarColor">@color/window_bg</item>
+        <item name="android:navigationBarColor">@color/window_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

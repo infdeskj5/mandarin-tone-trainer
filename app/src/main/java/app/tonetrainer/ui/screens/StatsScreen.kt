@@ -100,8 +100,8 @@ private fun pct(a: Int, b: Int) = if (b == 0) "–" else "${a * 100 / b}%"
 private fun Cell(text: String, header: Boolean = false, tone: Int = 0, frac: Float = 0f, diag: Boolean = false) {
     val bg = when {
         header -> MaterialTheme.colorScheme.surface
-        diag -> androidx.compose.ui.graphics.Color(0xFF2E7D32).copy(alpha = 0.15f + 0.6f * frac)
-        else -> androidx.compose.ui.graphics.Color(0xFFC62828).copy(alpha = (frac * 1.5f).coerceAtMost(0.8f))
+        diag -> app.tonetrainer.ui.theme.CorrectGreen.copy(alpha = 0.15f + 0.6f * frac)
+        else -> app.tonetrainer.ui.theme.WrongRed.copy(alpha = (frac * 1.5f).coerceAtMost(0.8f))
     }
     Box(Modifier.size(46.dp).padding(1.dp).background(bg), contentAlignment = Alignment.Center) {
         Text(text, fontWeight = if (header) FontWeight.Bold else FontWeight.Normal, color = if (header && tone > 0) toneColor(tone) else MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)

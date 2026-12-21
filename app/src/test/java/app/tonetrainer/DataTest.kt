@@ -84,4 +84,11 @@ class DataTest {
         assertTrue(g.pairItems(10, PairCategory.NASAL).all { p -> p.options.any { it.base == p.target.base } })
         assertTrue(g.contrasts("shen", PairCategory.ALL).containsAll(listOf("sheng", "sen")))
     }
+
+    /** Audio-CMN keeps the HSK word recordings in 64k/hsk/ (a wrong path gave HTTP 404 in v0.1.1). */
+    @Test fun wordAudioUrls() {
+        val wa = app.content.wordAudio
+        assertTrue(wa.size > 8000)
+        assertTrue(wa.all { it.url.startsWith("https://raw.githubusercontent.com/hugolpz/audio-cmn/master/64k/hsk/cmn-") && it.url.endsWith(".mp3") })
+    }
 }

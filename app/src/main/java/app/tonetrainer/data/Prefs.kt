@@ -60,6 +60,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("tonecolors", true)
         set(v) { sp.edit().putBoolean("tonecolors", v).apply(); changed() }
 
+    /** 0 = follow the system, 1 = light, 2 = dark. */
+    var themeMode: Int
+        get() = sp.getInt("theme", 0)
+        set(v) { sp.edit().putInt("theme", v).apply(); changed() }
+
     fun speakerEnabled(s: Speaker): Boolean = sp.getBoolean("spk:${s.kind}:${s.name}", !s.flagged)
     fun setSpeakerEnabled(s: Speaker, on: Boolean) { sp.edit().putBoolean("spk:${s.kind}:${s.name}", on).apply(); audioChanged() }
 

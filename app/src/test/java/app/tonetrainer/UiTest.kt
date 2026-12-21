@@ -63,4 +63,11 @@ class UiTest {
             rule.onAllNodesWithText("Nenhuma", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
     }
+
+    @Test @Config(qualifiers = "night") fun darkTheme() {
+        rule.runOnUiThread { App.instance.prefs.themeMode = 2 }
+        open("Escolha a sílaba")
+        rule.onNodeWithText("Verificar").assertExists()
+        rule.runOnUiThread { App.instance.prefs.themeMode = 0 }
+    }
 }
