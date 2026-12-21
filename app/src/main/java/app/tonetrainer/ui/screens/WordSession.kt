@@ -47,6 +47,7 @@ import app.tonetrainer.audio.AudioRef
 import app.tonetrainer.data.Pinyin
 import app.tonetrainer.data.Sandhi
 import app.tonetrainer.data.Syl
+import app.tonetrainer.practice.Grading
 import app.tonetrainer.practice.Mode
 import app.tonetrainer.practice.WordItem
 import app.tonetrainer.ui.components.AppBar
@@ -177,7 +178,7 @@ class WordSessionVM(val mode: Mode) : ViewModel() {
 
     fun submit() {
         val item = s.current ?: return
-        val acceptable = Sandhi.forWord(item.word.simp, item.syls)
+        val acceptable = Grading.word(item.word.simp, item.syls)
         val answerSyls: List<Syl?> = if (mode == Mode.TYPING) typed.toList() else answers.mapIndexed { i, t -> t?.let { Syl(item.syls[i].base, it) } }
         results.clear()
         for (i in item.syls.indices) {
@@ -255,7 +256,7 @@ fun WordSessionScreen(mode: Mode, onBack: () -> Unit, onDone: (Int, Int) -> Unit
                         item.syls.forEachIndexed { i, syl ->
                             val marks = HashMap<Int, Mark>()
                             if (vm.checked) {
-                                val acc = Sandhi.forWord(item.word.simp, item.syls)[i]
+                                val acc = Grading.word(item.word.simp, item.syls)[i]
                                 vm.answers[i]?.let { a -> marks[a] = if (a in acc) Mark.CORRECT else Mark.WRONG }
                                 if (vm.answers[i] !in acc) marks[syl.tone] = Mark.ANSWER
                             }
@@ -322,6 +323,7 @@ private fun WordFeedback(vm: WordSessionVM, item: WordItem) {
             Sandhi.explain(item.word.simp, item.syls)?.let { ex ->
                 Text("Pronúncia: " + Sandhi.surface(item.word.simp, item.syls).joinToString(" ") { it.marked } + "  ($ex)", style = MaterialTheme.typography.bodySmall)
             }
+            Grading.neutralNote(item.word.simp, item.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Gap(4)
             HskBadge(item.word.hsk)
             Gap(4)

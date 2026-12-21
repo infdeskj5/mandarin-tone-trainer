@@ -18,6 +18,7 @@ import app.tonetrainer.ui.screens.AboutScreen
 import app.tonetrainer.ui.screens.AllTipsScreen
 import app.tonetrainer.ui.screens.DictionaryScreen
 import app.tonetrainer.ui.screens.HomeScreen
+import app.tonetrainer.ui.screens.NeutralSessionScreen
 import app.tonetrainer.ui.screens.PairSessionScreen
 import app.tonetrainer.ui.screens.SentenceSessionScreen
 import app.tonetrainer.ui.screens.SessionSummary
@@ -66,6 +67,7 @@ fun AppNav() {
             when (mode) {
                 Mode.SENTENCE -> SentenceSessionScreen(back, done)
                 Mode.MINIMAL_PAIRS -> PairSessionScreen(back, done)
+                Mode.NEUTRAL -> NeutralSessionScreen(back, done)
                 Mode.SRS -> SrsSessionScreen(back, done)
                 else -> WordSessionScreen(mode, back, done)
             }

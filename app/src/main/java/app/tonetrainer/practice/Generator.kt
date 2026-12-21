@@ -13,6 +13,7 @@ enum class Mode(val title: String, val subtitle: String, val key: String) {
     SYLLABLE_CHOICE("Escolha a sílaba", "Cada coluna traz a sílaba nos 5 tons", "syl"),
     SENTENCE("Tons em frases", "Ouça uma frase nativa, marque os tons e descubra o sentido", "sent"),
     MINIMAL_PAIRS("Sons parecidos", "shen × sheng, zh × z, b × p…", "pair"),
+    NEUTRAL("Tom neutro", "Ouça e descubra se há sílaba neutra: xiānsheng × xiānshēng", "neut"),
     TYPING("Digite o pinyin", "Escreva o pinyin exato com tons (difícil)", "type"),
     SRS("Revisão espaçada", "Lembre os tons de palavras do seu dicionário", "srs"),
 }
@@ -20,6 +21,11 @@ enum class Mode(val title: String, val subtitle: String, val key: String) {
 data class WordItem(val word: Word, val audio: List<AudioRef>) {
     val syls: List<Syl> get() = word.syls
     val pattern: String get() = syls.joinToString("") { "${it.tone}" }
+}
+
+/** Neutral-tone drill: which of two pronunciations was heard (one with a neutral syllable, one without). */
+data class NeutralItem(val item: WordItem, val options: List<List<Syl>>, val answer: Int) {
+    val hasNeutral: Boolean get() = item.syls.any { it.tone == 5 }
 }
 
 data class PairItem(val target: Syl, val options: List<Syl>, val category: PairCategory)
@@ -58,6 +64,8 @@ class Generator(private val app: App) {
     /** Words of the selected HSK range that have at least one enabled native recording. */
     fun wordPool(): List<WordItem> = hskWords().mapNotNull { w ->
         if (w.syls.any { it.base.isEmpty() }) return@mapNotNull null
+        // a lone neutral syllable (们, 呀) has no neighbour to be heard against
+        if (w.syls.size == 1 && w.syls[0].tone == 5) return@mapNotNull null
         val audio = app.audioIndex.forPinyin(w.pinyin)
         if (audio.isEmpty()) null else WordItem(w, audio)
     }
@@ -132,6 +140,45 @@ class Generator(private val app: App) {
         allSentences(app.prefs.hskLevel).asSequence()
             .filter { it.id != s.id && it.translation.isNotBlank() && it.translation != s.translation }
             .shuffled(rnd).map { it.translation }.distinct().take(k).toList()
+
+    // ------------------------------------------------------------- neutral tone
+    private fun citationTone(char: String, base: String): Int? =
+        app.content.wordsBySimp(char).firstNotNullOfOrNull { w -> w.syls.singleOrNull()?.takeIf { it.base == base && it.tone in 1..4 }?.tone }
+
+    /**
+     * Half the items have an obligatory neutral syllable (contrasted with its citation tone),
+     * half have none (contrasted with a neutral last syllable). Optional neutral words are
+     * left out: their recordings may use either pronunciation.
+     */
+    fun neutralItems(n: Int): List<NeutralItem> {
+        val pool = wordPool().filter { it.syls.size in 2..3 }
+        val withNeutral = pool.mapNotNull { wi ->
+            val syls = wi.syls
+            val idx = syls.indices.filter { syls[it].tone == 5 }
+            if (idx.isEmpty() || idx.any { !app.neutral.isObligatory(wi.word.simp, syls, it) }) return@mapNotNull null
+            val chars = Pinyin.charsPerSyl(wi.word.simp, syls)
+            val alt = syls.mapIndexed { i, s -> if (s.tone == 5) Syl(s.base, citationTone(chars[i].take(1), s.base) ?: return@mapNotNull null) else s }
+            wi to alt
+        }
+        val without = pool.filter { wi -> wi.syls.none { it.tone == 5 } }.map { wi ->
+            wi to wi.syls.mapIndexed { i, s -> if (i == wi.syls.lastIndex) Syl(s.base, 5) else s }
+        }
+        if (withNeutral.isEmpty() || without.isEmpty()) return emptyList()
+        val errors = HashMap<String, IntArray>()
+        for (a in app.user.attempts(listOf(Mode.NEUTRAL.key), 2000)) {
+            val e = errors.getOrPut(a.expected) { IntArray(2) }; e[0]++; if (!a.correct) e[1]++
+        }
+        val used = HashSet<String>()
+        return (0 until n).map { k ->
+            val src = if (k % 2 == 0) withNeutral else without
+            val cands = src.filter { it.first.word.key !in used }.ifEmpty { src }
+            // patterns (e.g. "35") that were missed come up more often
+            val (wi, alt) = weighted(cands) { (w, _) -> errors[w.pattern]?.let { 0.5 + 2.0 * (it[1] + 1.0) / (it[0] + 2.0) } ?: 1.0 }
+            used += wi.word.key
+            val opts = listOf(wi.syls, alt).shuffled(rnd)
+            NeutralItem(wi, opts, opts.indexOf(wi.syls))
+        }.shuffled(rnd)
+    }
 
     // ------------------------------------------------------------- minimal pairs
     private val bases get() = app.content.syllableAssets.keys.map { it.dropLast(1) }.toSet()

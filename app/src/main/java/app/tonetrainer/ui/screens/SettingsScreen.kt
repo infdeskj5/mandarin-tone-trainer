@@ -143,6 +143,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Toggle("Dicas antes das sessões", prefs.showTips) { prefs.showTips = it }
             Toggle("Tocar o áudio automaticamente", prefs.autoPlay) { prefs.autoPlay = it }
             Toggle("Cores dos tons (1 vermelho, 2 verde, 3 azul, 4 roxo)", prefs.toneColors) { prefs.toneColors = it }
+            Toggle("Aceitar o tom cheio quando o neutro é opcional (书记 shūji ou shūjì)", prefs.optionalNeutral) { prefs.optionalNeutral = it }
             Toggle("Mostrar a sílaba (sem tom) na revisão espaçada", prefs.showBaseInSrs) { prefs.showBaseInSrs = it }
             Toggle("Áudio online (palavras de Yue Tan e frases do Tatoeba; ficam em cache)", prefs.allowOnline) { prefs.allowOnline = it }
 

@@ -84,7 +84,7 @@ fun HomeScreen(nav: (String) -> Unit) {
             }
             Gap(12)
             Text("Treino de escuta", style = MaterialTheme.typography.titleMedium)
-            for (m in listOf(Mode.WORD_TONES, Mode.SYLLABLE_CHOICE, Mode.SENTENCE, Mode.MINIMAL_PAIRS, Mode.TYPING)) {
+            for (m in listOf(Mode.WORD_TONES, Mode.SYLLABLE_CHOICE, Mode.SENTENCE, Mode.MINIMAL_PAIRS, Mode.NEUTRAL, Mode.TYPING)) {
                 Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { nav("tips/${m.name}") }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(m.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

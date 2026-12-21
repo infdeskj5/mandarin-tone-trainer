@@ -35,6 +35,7 @@ import app.tonetrainer.App
 import app.tonetrainer.audio.AudioRef
 import app.tonetrainer.data.Card
 import app.tonetrainer.data.Sandhi
+import app.tonetrainer.practice.Grading
 import app.tonetrainer.practice.Mode
 import app.tonetrainer.srs.Fsrs
 import app.tonetrainer.ui.components.AppBar
@@ -97,7 +98,7 @@ class SrsVM : ViewModel() {
         }
     }
 
-    fun acceptable(): List<Set<Int>> { val c = s.current!!; return Sandhi.forWord(c.simp, c.syls) }
+    fun acceptable(): List<Set<Int>> { val c = s.current!!; return Grading.word(c.simp, c.syls) }
 
     fun check() {
         val c = s.current ?: return
@@ -187,6 +188,7 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                 } else {
                     Text(if (vm.firstTryOk) "Correto!" else "A resposta está marcada em verde.", color = if (vm.firstTryOk) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold)
                     Sandhi.explain(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    Grading.neutralNote(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     TextButton(onClick = { vm.play() }) { Text("▶ Ouvir") }
                     val sug = vm.suggested()
                     Text("Como foi? (sugestão destacada)", style = MaterialTheme.typography.labelMedium)

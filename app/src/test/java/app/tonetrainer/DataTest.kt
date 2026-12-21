@@ -9,6 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.tonetrainer.data.Pinyin
+import app.tonetrainer.practice.Grading
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -90,5 +92,40 @@ class DataTest {
         val wa = app.content.wordAudio
         assertTrue(wa.size > 8000)
         assertTrue(wa.all { it.url.startsWith("https://raw.githubusercontent.com/hugolpz/audio-cmn/master/64k/hsk/cmn-") && it.url.endsWith(".mp3") })
+    }
+
+    @Test fun optionalNeutral() {
+        val n = app.neutral
+        fun opt(w: String, py: String) = n.optionalTones(w, Pinyin.parse(py))
+        assertEquals(listOf(emptySet<Int>(), setOf(4)), opt("书记", "shu1 ji5"))
+        assertEquals(listOf(emptySet<Int>(), setOf(2)), opt("事情", "shi4 qing5"))
+        assertEquals(listOf(emptySet<Int>(), setOf(1)), opt("先生", "xian1 sheng5"))
+        // obligatory: distinctive (东西), reduplication, suffix, particle
+        assertEquals(listOf(emptySet<Int>(), emptySet<Int>()), opt("东西", "dong1 xi5"))
+        assertEquals(listOf(emptySet<Int>(), emptySet<Int>()), opt("妈妈", "ma1 ma5"))
+        assertEquals(listOf(emptySet<Int>(), emptySet<Int>()), opt("我们", "wo3 men5"))
+        assertEquals(listOf(emptySet<Int>(), emptySet<Int>()), opt("椅子", "yi3 zi5"))
+        // grading accepts both, and can be switched off
+        val syls = Pinyin.parse("shu1 ji5")
+        assertEquals(setOf(5, 4), Grading.word("书记", syls)[1])
+        app.prefs.optionalNeutral = false
+        assertEquals(setOf(5), Grading.word("书记", syls)[1])
+        app.prefs.optionalNeutral = true
+    }
+
+    @Test fun neutralDrill() {
+        app.prefs.hskLevel = 2
+        val g = app.generator
+        assertTrue(g.wordPool().none { it.syls.size == 1 && it.syls[0].tone == 5 })
+        val items = g.neutralItems(12)
+        assertEquals(12, items.size)
+        assertEquals(6, items.count { it.hasNeutral })
+        for (it in items) {
+            assertEquals(2, it.options.size)
+            assertEquals(it.item.syls, it.options[it.answer])
+            val other = it.options[1 - it.answer]
+            assertTrue(other != it.item.syls && other.map { s -> s.base } == it.item.syls.map { s -> s.base })
+        }
+        app.prefs.hskLevel = 1
     }
 }

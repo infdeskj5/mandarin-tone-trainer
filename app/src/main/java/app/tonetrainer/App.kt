@@ -5,6 +5,7 @@ import app.tonetrainer.audio.AudioIndex
 import app.tonetrainer.audio.AudioPlayer
 import app.tonetrainer.data.ContentDb
 import app.tonetrainer.data.NativeAudioDb
+import app.tonetrainer.data.Neutral
 import app.tonetrainer.data.Prefs
 import app.tonetrainer.data.UserDb
 import app.tonetrainer.practice.Generator
@@ -22,6 +23,7 @@ class App : Application() {
     val audioIndex by lazy { AudioIndex(content, native, prefs) }
     val player by lazy { AudioPlayer(this, native) }
     val generator by lazy { Generator(this) }
+    val neutral by lazy { Neutral(content) }
 
     override fun onCreate() {
         super.onCreate()

@@ -55,6 +55,7 @@ import app.tonetrainer.ui.components.pinyinText
 import app.tonetrainer.ui.components.toneColor
 import app.tonetrainer.ui.theme.CorrectGreen
 import app.tonetrainer.ui.theme.WrongRed
+import app.tonetrainer.practice.Grading
 import app.tonetrainer.practice.Mode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -92,17 +93,19 @@ class SentenceVM : ViewModel() {
     private fun prepare() {
         val sen = s.current ?: return
         val list = ArrayList<Sandhi.Unit>()
+        val extra = ArrayList<Set<Int>>()
         sen.tokens.forEach { t ->
             if (t.word != null && t.pinyin != null) {
                 val syls = Pinyin.parse(t.pinyin)
                 val chars = Pinyin.charsPerSyl(t.word, syls)
                 syls.forEachIndexed { i, sy -> list.add(Sandhi.Unit(sy, chars[i])) }
+                extra += Grading.withOptionalNeutral(t.word, syls, syls.map { emptySet() })
             } else if (list.isNotEmpty() && t.punct != null && t.punct.isNotBlank()) {
                 list[list.lastIndex] = list.last().copy(boundaryAfter = true)
             }
         }
         units = list
-        acceptable = Sandhi.acceptable(list)
+        acceptable = Sandhi.acceptable(list).mapIndexed { i, s -> s + extra.getOrElse(i) { emptySet() } }
         answers.clear(); repeat(list.size) { answers.add(null) }
         cursor = 0; step = 0; hintPinyin = false; hintChars = false; hintTranslation = false
         meaningChoice = null; message = null

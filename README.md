@@ -10,12 +10,13 @@ App Android (Kotlin + Jetpack Compose) para aprender a **ouvir** os tons do mand
 | **Escolha a sílaba** | Igual, mas os botões trazem a própria sílaba nos 5 tons (shēng, shéng, shěng, shèng, sheng). |
 | **Tons em frases** | Frase nativa do Tatoeba. Você marca o tom de cada sílaba e depois escolhe o significado. Dicas opcionais: velocidade lenta, pinyin sem tons, caracteres, tradução. No fim, toque nas palavras para ver o verbete e adicionar à revisão. |
 | **Sons parecidos** | Pares mínimos: -n × -ng (shen × sheng), zh/ch/sh × z/c/s × j/q/x, aspiradas (b × p, d × t, g × k), l × n × r, u × ü… Depois da resposta você compara os áudios das opções. |
+| **Tom neutro** | Ouça uma palavra e escolha entre duas pronúncias, com e sem sílaba neutra (xiānsheng × xiānshēng). Usa só palavras de neutro obrigatório; a correção explica a altura do neutro conforme o tom anterior. |
 | **Digite o pinyin** | Difícil: escreva o pinyin exato com tons. Ao digitar letras aparecem sugestões com tom (shēng, shéng…), ou termine com o número (`sheng1`, `lv4`). |
 | **Revisão espaçada** | Mostra a palavra **sem áudio**: lembre os tons. Se errar ou tocar em “Não sei”, ouça e tente de novo. O agendamento usa **FSRS-5**. As palavras vêm do **Dicionário** (busca por 汉字, pinyin com ou sem tons, ou inglês, com selo de nível HSK) ou de um nível HSK inteiro. |
 
 Antes de cada sessão aparecem **dicas de escuta**: contornos, meio 3º tom, 2º × 3º, **轻声** (tom neutro e sua altura conforme o tom anterior), sandhi 3+3, 不, 一, erhua, -n × -ng, aspiração…
 
-**Sandhi na correção:** a resposta vale com o tom do dicionário ou com o tom falado: 3+3 → 2+3 (inclusive em sequências), 不 → bú antes do 4º tom, 一 → yí / yì.
+**Sandhi na correção:** a resposta vale com o tom do dicionário ou com o tom falado: 3+3 → 2+3 (inclusive em sequências), 不 → bú antes do 4º tom, 一 → yí / yì. Onde o neutro é opcional (书记 shūji ou shūjì; não em partículas, sufixos, reduplicações ou palavras como 东西 em que o neutro muda o sentido), o tom cheio também vale — dá para desligar nas configurações. Sílabas neutras isoladas (们, 呀) não aparecem nos exercícios.
 
 ## Ciência aplicada
 

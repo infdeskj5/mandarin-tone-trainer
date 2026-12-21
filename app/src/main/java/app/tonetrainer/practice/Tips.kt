@@ -54,6 +54,24 @@ object Tips {
                 "Às vezes o neutro muda o sentido: 东西 dōngxī (leste e oeste) × 东西 dōngxi (coisa).",
         ),
         Tip(
+            "neutral-listen", "Como ouvir o neutro",
+            "Não procure uma melodia: o neutro não tem uma. Preste atenção em três coisas:\n" +
+                "• duração: a sílaba neutra dura mais ou menos metade das outras;\n" +
+                "• força: é mais fraca, quase \"engolida\";\n" +
+                "• altura: é decidida pela sílaba anterior (baixa depois do 1º, 2º e 4º; mais alta depois do 3º).\n" +
+                "Ouça a palavra inteira, não a última sílaba sozinha. Um neutro nunca começa uma palavra.",
+            setOf(Mode.NEUTRAL),
+        ),
+        Tip(
+            "neutral-optional", "Neutro obrigatório e opcional",
+            "Partículas (的 了 吗 呢 吧), sufixos (子 头 们 么), reduplicações (妈妈, 看看) e palavras em que o neutro muda o sentido " +
+                "(东西 dōngxi \"coisa\" × dōngxī \"leste e oeste\") são sempre neutras.\n" +
+                "Em muitas outras o neutro é opcional: no norte da China se diz shūji, shìqing, shàngbian; em fala cuidadosa, no sul e em Taiwan, " +
+                "shūjì, shìqíng, shàngbiān. Gravações de dicionário costumam usar o tom cheio. Por isso o app aceita as duas formas nessas palavras " +
+                "(dá para desligar nas configurações) e este treino usa só palavras de neutro obrigatório.",
+            setOf(Mode.NEUTRAL, Mode.WORD_TONES, Mode.SYLLABLE_CHOICE, Mode.TYPING, Mode.SRS),
+        ),
+        Tip(
             "melody", "Dissílabos são melodias",
             "Uma palavra de duas sílabas tem 20 combinações de tons. Em vez de analisar cada sílaba separadamente, memorize a \"melodia\" inteira: " +
                 "电话 (4-4) soa como dois degraus descendo; 中国 (1-2) é plano e depois sobe. Isso é mais rápido em fala real.",

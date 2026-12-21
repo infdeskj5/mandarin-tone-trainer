@@ -60,6 +60,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("tonecolors", true)
         set(v) { sp.edit().putBoolean("tonecolors", v).apply(); changed() }
 
+    /** Accept the citation tone where the neutral tone is optional (书记 shūji / shūjì). */
+    var optionalNeutral: Boolean
+        get() = sp.getBoolean("optneutral", true)
+        set(v) { sp.edit().putBoolean("optneutral", v).apply(); changed() }
+
     /** 0 = follow the system, 1 = light, 2 = dark. */
     var themeMode: Int
         get() = sp.getInt("theme", 0)

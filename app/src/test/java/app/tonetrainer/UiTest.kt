@@ -70,4 +70,18 @@ class UiTest {
         rule.onNodeWithText("Verificar").assertExists()
         rule.runOnUiThread { App.instance.prefs.themeMode = 0 }
     }
+
+    @Test fun neutralTone() {
+        rule.onNodeWithText("Tom neutro").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Começar").performScrollTo().performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Qual pronúncia você ouviu?").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitForIdle()
+        // the two option buttons come after the question; pick the first one
+        rule.onNode(androidx.compose.ui.test.hasTestTag("neutral-option-0")).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Próxima").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Qual pronúncia você ouviu?").assertExists()
+    }
 }
