@@ -1,0 +1,66 @@
+package app.tonetrainer
+
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Opens each practice mode from the home screen without an imported database. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
+class UiTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun open(title: String) {
+        rule.onNodeWithText(title).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Começar").performScrollTo().performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Verificar").fetchSemanticsNodes().isNotEmpty() ||
+            rule.onAllNodesWithText("Nenhuma", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitForIdle()
+    }
+
+    @Test fun wordTones() { open("Adivinhe os tons"); rule.onNodeWithText("Verificar").assertExists() }
+    @Test fun syllableChoice() { open("Escolha a sílaba"); rule.onNodeWithText("Verificar").assertExists() }
+    @Test fun typing() { open("Digite o pinyin"); rule.onNodeWithText("Verificar").assertExists() }
+
+    @Test fun answerAndNext() {
+        open("Adivinhe os tons")
+        // answer every column with tone 1 and go on to the next word
+        rule.onAllNodesWithText("ˉ 1", substring = true).fetchSemanticsNodes().indices.forEach {
+            rule.onAllNodesWithText("ˉ 1", substring = true)[it].performScrollTo().performClick()
+        }
+        rule.onNodeWithText("Verificar").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Próxima").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Verificar").assertExists()
+    }
+
+    @Test fun minimalPairs() {
+        rule.onNodeWithText("Sons parecidos").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Começar").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Todos").performClick()
+        rule.waitForIdle()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(" / ", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun sentence() {
+        rule.onNodeWithText("Tons em frases").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Começar").performScrollTo().performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText(" / ", substring = true).fetchSemanticsNodes().isNotEmpty() ||
+            rule.onAllNodesWithText("Nenhuma", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitForIdle()
+    }
+}

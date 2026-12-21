@@ -107,45 +107,41 @@ fun PairSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                 Text("Escolha o contraste para treinar", style = MaterialTheme.typography.titleMedium)
                 Gap(8)
                 for (c in PairCategory.entries) OutlinedButton(onClick = { vm.start(c) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(c.title) }
-                return@Column
-            }
-            if (s.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-            s.error?.let { Text(it); return@Column }
-            if (s.finished) { LaunchedEffect(Unit) { onDone(s.correct, s.answered) }; return@Column }
-            val item = s.current ?: return@Column
-            LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-            Text("${s.index + 1} / ${s.queue.size}   ·   ${vm.category?.title}", style = MaterialTheme.typography.labelMedium)
-            Gap(16)
-            BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
-            vm.audio?.let { Text("Voz: ${it.speaker}", style = MaterialTheme.typography.labelSmall) }
-            Gap(16)
-            Text("Qual sílaba você ouviu?", style = MaterialTheme.typography.titleMedium)
-            Gap(8)
-            for (o in item.options) {
-                val isTarget = o.base == item.target.base
-                val color = when {
-                    vm.chosen == null -> null
-                    isTarget -> CorrectGreen
-                    vm.chosen == o -> WrongRed
-                    else -> null
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(
-                        onClick = { vm.choose(o) },
-                        modifier = Modifier.weight(1f).height(56.dp).padding(vertical = 3.dp),
-                        colors = if (color != null) ButtonDefaults.outlinedButtonColors(containerColor = color.copy(alpha = 0.18f)) else ButtonDefaults.outlinedButtonColors(),
-                    ) { Text(o.marked, fontSize = 24.sp, fontWeight = FontWeight.SemiBold) }
-                    if (vm.chosen != null) SmallPlay(onClick = { vm.playSyl(o) })
-                }
-            }
-            if (vm.chosen != null) {
+            } else SessionGate(s, onDone) { item ->
+                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
+                Text("${s.index + 1} / ${s.queue.size}   ·   ${vm.category?.title}", style = MaterialTheme.typography.labelMedium)
+                Gap(16)
+                BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
+                vm.audio?.let { Text("Voz: ${it.speaker}", style = MaterialTheme.typography.labelSmall) }
+                Gap(16)
+                Text("Qual sílaba você ouviu?", style = MaterialTheme.typography.titleMedium)
                 Gap(8)
-                val ok = vm.chosen!!.base == item.target.base
-                Text(if (ok) "Correto!" else "Era ${item.target.marked}", color = if (ok) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold)
-                vm.example(item.target)?.let { Text("Ex.: $it", style = MaterialTheme.typography.bodySmall) }
-                Text("Toque ▶ ao lado de cada opção para comparar.", style = MaterialTheme.typography.labelSmall)
-                Gap(8)
-                Button(onClick = { vm.next() }, modifier = Modifier.fillMaxWidth()) { Text("Próxima") }
+                for (o in item.options) {
+                    val isTarget = o.base == item.target.base
+                    val color = when {
+                        vm.chosen == null -> null
+                        isTarget -> CorrectGreen
+                        vm.chosen == o -> WrongRed
+                        else -> null
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(
+                            onClick = { vm.choose(o) },
+                            modifier = Modifier.weight(1f).height(56.dp).padding(vertical = 3.dp),
+                            colors = if (color != null) ButtonDefaults.outlinedButtonColors(containerColor = color.copy(alpha = 0.18f)) else ButtonDefaults.outlinedButtonColors(),
+                        ) { Text(o.marked, fontSize = 24.sp, fontWeight = FontWeight.SemiBold) }
+                        if (vm.chosen != null) SmallPlay(onClick = { vm.playSyl(o) })
+                    }
+                }
+                if (vm.chosen != null) {
+                    Gap(8)
+                    val ok = vm.chosen!!.base == item.target.base
+                    Text(if (ok) "Correto!" else "Era ${item.target.marked}", color = if (ok) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold)
+                    vm.example(item.target)?.let { Text("Ex.: $it", style = MaterialTheme.typography.bodySmall) }
+                    Text("Toque ▶ ao lado de cada opção para comparar.", style = MaterialTheme.typography.labelSmall)
+                    Gap(8)
+                    Button(onClick = { vm.next() }, modifier = Modifier.fillMaxWidth()) { Text("Próxima") }
+                }
             }
         }
     }

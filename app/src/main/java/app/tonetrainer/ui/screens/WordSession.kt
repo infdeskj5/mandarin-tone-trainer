@@ -3,6 +3,7 @@ package app.tonetrainer.ui.screens
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -85,6 +86,23 @@ open class SessionState<T> {
             // expanding retrieval: ask a missed item again a few items later (once)
             if (requeued.add(index)) queue.add(minOf(queue.size, index + 4), item)
         }
+    }
+}
+
+/**
+ * Shows loading / error / end-of-session states, then [content] for the current item.
+ * Kept as a regular composable (no early returns inside inline layout lambdas, which
+ * corrupt the composition's slot table).
+ */
+@Composable
+fun <T : Any> ColumnScope.SessionGate(s: SessionState<T>, onDone: (Int, Int) -> Unit, content: @Composable ColumnScope.(T) -> Unit) {
+    val current = s.current
+    val error = s.error
+    when {
+        s.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        error != null -> Text(error)
+        s.finished -> LaunchedEffect(Unit) { onDone(s.correct, s.answered) }
+        current != null -> content(current)
     }
 }
 
@@ -209,46 +227,44 @@ fun WordSessionScreen(mode: Mode, onBack: () -> Unit, onDone: (Int, Int) -> Unit
     val s = vm.s
     Scaffold(topBar = { AppBar(mode.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (s.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-            s.error?.let { Text(it); return@Column }
-            if (s.finished) { LaunchedEffect(Unit) { onDone(s.correct, s.answered) }; return@Column }
-            val item = s.current ?: return@Column
-            LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-            Text("${s.index + 1} / ${s.queue.size}   ·   acertos: ${s.correct}", style = MaterialTheme.typography.labelMedium)
-            Gap(16)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
-            }
-            if (item.audio.size > 1) TextButton(onClick = { vm.otherVoice() }) { Text("Outra voz (${item.audio.map { it.speaker }.distinct().size} vozes)") }
-            Text("${item.syls.size} sílaba" + if (item.syls.size > 1) "s" else "", style = MaterialTheme.typography.labelLarge)
-            Gap(12)
+            SessionGate(s, onDone) { item ->
+                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
+                Text("${s.index + 1} / ${s.queue.size}   ·   acertos: ${s.correct}", style = MaterialTheme.typography.labelMedium)
+                Gap(16)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
+                }
+                if (item.audio.size > 1) TextButton(onClick = { vm.otherVoice() }) { Text("Outra voz (${item.audio.map { it.speaker }.distinct().size} vozes)") }
+                Text("${item.syls.size} sílaba" + if (item.syls.size > 1) "s" else "", style = MaterialTheme.typography.labelLarge)
+                Gap(12)
 
-            when (mode) {
-                Mode.TYPING -> TypingInput(vm, item)
-                else -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item.syls.forEachIndexed { i, syl ->
-                        val marks = HashMap<Int, Mark>()
-                        if (vm.checked) {
-                            val acc = Sandhi.forWord(item.word.simp, item.syls)[i]
-                            vm.answers[i]?.let { a -> marks[a] = if (a in acc) Mark.CORRECT else Mark.WRONG }
-                            if (vm.answers[i] !in acc) marks[syl.tone] = Mark.ANSWER
+                when (mode) {
+                    Mode.TYPING -> TypingInput(vm, item)
+                    else -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item.syls.forEachIndexed { i, syl ->
+                            val marks = HashMap<Int, Mark>()
+                            if (vm.checked) {
+                                val acc = Sandhi.forWord(item.word.simp, item.syls)[i]
+                                vm.answers[i]?.let { a -> marks[a] = if (a in acc) Mark.CORRECT else Mark.WRONG }
+                                if (vm.answers[i] !in acc) marks[syl.tone] = Mark.ANSWER
+                            }
+                            ToneColumn(
+                                header = if (mode == Mode.WORD_TONES) "${i + 1}ª" else null,
+                                labels = if (mode == Mode.SYLLABLE_CHOICE) syllableLabels(syl.base) else toneLabels(),
+                                selected = vm.answers[i], marks = marks, enabled = !vm.checked,
+                                onSelect = { vm.select(i, it) }, modifier = Modifier.width(if (mode == Mode.SYLLABLE_CHOICE) 96.dp else 84.dp),
+                            )
                         }
-                        ToneColumn(
-                            header = if (mode == Mode.WORD_TONES) "${i + 1}ª" else null,
-                            labels = if (mode == Mode.SYLLABLE_CHOICE) syllableLabels(syl.base) else toneLabels(),
-                            selected = vm.answers[i], marks = marks, enabled = !vm.checked,
-                            onSelect = { vm.select(i, it) }, modifier = Modifier.width(if (mode == Mode.SYLLABLE_CHOICE) 96.dp else 84.dp),
-                        )
                     }
                 }
-            }
-            Gap(16)
-            vm.message?.let { Text(it, color = WrongRed) }
-            if (!vm.checked) {
-                val ready = if (mode == Mode.TYPING) vm.typed.isNotEmpty() else vm.answers.all { it != null }
-                Button(onClick = { vm.submit() }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text("Verificar") }
-            } else {
-                WordFeedback(vm, item)
+                Gap(16)
+                vm.message?.let { Text(it, color = WrongRed) }
+                if (!vm.checked) {
+                    val ready = if (mode == Mode.TYPING) vm.typed.isNotEmpty() else vm.answers.all { it != null }
+                    Button(onClick = { vm.submit() }, enabled = ready, modifier = Modifier.fillMaxWidth()) { Text("Verificar") }
+                } else {
+                    WordFeedback(vm, item)
+                }
             }
         }
     }

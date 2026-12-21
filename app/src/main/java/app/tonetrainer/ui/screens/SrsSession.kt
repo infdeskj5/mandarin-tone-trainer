@@ -147,60 +147,58 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
     val prefs = App.instance.prefs
     Scaffold(topBar = { AppBar(Mode.SRS.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (s.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-            s.error?.let { Text(it); return@Column }
-            if (s.finished) { LaunchedEffect(Unit) { onDone(s.correct, s.answered) }; return@Column }
-            val c = s.current ?: return@Column
-            LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-            Text("${s.index + 1} / ${s.queue.size}" + if (c.state.isNew) "  ·  nova" else "", style = MaterialTheme.typography.labelMedium)
-            Gap(12)
-            HskBadge(c.hsk)
-            Text(if (vm.phase == 2) hanziText(c.simp, c.syls) else androidx.compose.ui.text.AnnotatedString(c.simp), fontSize = 56.sp)
-            if (vm.phase == 2) Text(pinyinText(c.syls), fontSize = 24.sp)
-            Text(c.defs.split('/').take(3).joinToString("; "), style = MaterialTheme.typography.bodyMedium)
-            Gap(12)
-            when (vm.phase) {
-                0 -> Text("Qual é o tom de cada sílaba? Tente lembrar antes de ouvir.", style = MaterialTheme.typography.bodySmall)
-                1 -> {
-                    Text("Ouça e tente distinguir os tons.", color = WrongRed)
-                    TextButton(onClick = { vm.play() }) {
-                        Text(if (vm.audio.isNotEmpty()) "▶ Ouvir (${vm.audio.size} gravações)" else if (vm.fallbackAudio != null) "▶ Ouvir sílabas isoladas" else "Sem áudio para esta palavra")
-                    }
-                }
-            }
-            val acc = vm.acceptable()
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                c.syls.forEachIndexed { i, syl ->
-                    val marks = HashMap<Int, Mark>()
-                    if (vm.phase == 2) {
-                        vm.answers[i]?.let { a -> marks[a] = if (a in acc[i]) Mark.CORRECT else Mark.WRONG }
-                        if (vm.answers[i] !in acc[i]) marks[syl.tone] = Mark.ANSWER
-                    }
-                    ToneColumn(
-                        header = if (prefs.showBaseInSrs) syl.base.replace('v', 'ü') else "${i + 1}ª",
-                        labels = toneLabels(), selected = vm.answers[i], marks = marks, enabled = vm.phase < 2,
-                        onSelect = { t -> vm.answers[i] = t }, modifier = Modifier.width(84.dp),
-                    )
-                }
-            }
-            Gap(12)
-            if (vm.phase < 2) {
-                Button(onClick = { vm.check() }, enabled = vm.answers.all { it != null }, modifier = Modifier.fillMaxWidth()) { Text("Verificar") }
-                if (vm.phase == 0) OutlinedButton(onClick = { vm.dontKnow() }, modifier = Modifier.fillMaxWidth()) { Text("Não sei — ouvir") }
-            } else {
-                Text(if (vm.firstTryOk) "Correto!" else "A resposta está marcada em verde.", color = if (vm.firstTryOk) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold)
-                Sandhi.explain(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                TextButton(onClick = { vm.play() }) { Text("▶ Ouvir") }
-                val sug = vm.suggested()
-                Text("Como foi? (sugestão destacada)", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    val opts = if (vm.firstTryOk) listOf(Fsrs.HARD to "Difícil", Fsrs.GOOD to "Bom", Fsrs.EASY to "Fácil") else listOf(Fsrs.AGAIN to "Errei")
-                    for ((g, label) in opts) {
-                        val content: @Composable () -> Unit = {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(label); Text(vm.nextIntervals[g] ?: "", fontSize = 11.sp) }
+            SessionGate(s, onDone) { c ->
+                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
+                Text("${s.index + 1} / ${s.queue.size}" + if (c.state.isNew) "  ·  nova" else "", style = MaterialTheme.typography.labelMedium)
+                Gap(12)
+                HskBadge(c.hsk)
+                Text(if (vm.phase == 2) hanziText(c.simp, c.syls) else androidx.compose.ui.text.AnnotatedString(c.simp), fontSize = 56.sp)
+                if (vm.phase == 2) Text(pinyinText(c.syls), fontSize = 24.sp)
+                Text(c.defs.split('/').take(3).joinToString("; "), style = MaterialTheme.typography.bodyMedium)
+                Gap(12)
+                when (vm.phase) {
+                    0 -> Text("Qual é o tom de cada sílaba? Tente lembrar antes de ouvir.", style = MaterialTheme.typography.bodySmall)
+                    1 -> {
+                        Text("Ouça e tente distinguir os tons.", color = WrongRed)
+                        TextButton(onClick = { vm.play() }) {
+                            Text(if (vm.audio.isNotEmpty()) "▶ Ouvir (${vm.audio.size} gravações)" else if (vm.fallbackAudio != null) "▶ Ouvir sílabas isoladas" else "Sem áudio para esta palavra")
                         }
-                        if (g == sug) Button(onClick = { vm.grade(g) }, modifier = Modifier.weight(1f)) { content() }
-                        else OutlinedButton(onClick = { vm.grade(g) }, modifier = Modifier.weight(1f)) { content() }
+                    }
+                }
+                val acc = vm.acceptable()
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    c.syls.forEachIndexed { i, syl ->
+                        val marks = HashMap<Int, Mark>()
+                        if (vm.phase == 2) {
+                            vm.answers[i]?.let { a -> marks[a] = if (a in acc[i]) Mark.CORRECT else Mark.WRONG }
+                            if (vm.answers[i] !in acc[i]) marks[syl.tone] = Mark.ANSWER
+                        }
+                        ToneColumn(
+                            header = if (prefs.showBaseInSrs) syl.base.replace('v', 'ü') else "${i + 1}ª",
+                            labels = toneLabels(), selected = vm.answers[i], marks = marks, enabled = vm.phase < 2,
+                            onSelect = { t -> vm.answers[i] = t }, modifier = Modifier.width(84.dp),
+                        )
+                    }
+                }
+                Gap(12)
+                if (vm.phase < 2) {
+                    Button(onClick = { vm.check() }, enabled = vm.answers.all { it != null }, modifier = Modifier.fillMaxWidth()) { Text("Verificar") }
+                    if (vm.phase == 0) OutlinedButton(onClick = { vm.dontKnow() }, modifier = Modifier.fillMaxWidth()) { Text("Não sei — ouvir") }
+                } else {
+                    Text(if (vm.firstTryOk) "Correto!" else "A resposta está marcada em verde.", color = if (vm.firstTryOk) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold)
+                    Sandhi.explain(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    TextButton(onClick = { vm.play() }) { Text("▶ Ouvir") }
+                    val sug = vm.suggested()
+                    Text("Como foi? (sugestão destacada)", style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        val opts = if (vm.firstTryOk) listOf(Fsrs.HARD to "Difícil", Fsrs.GOOD to "Bom", Fsrs.EASY to "Fácil") else listOf(Fsrs.AGAIN to "Errei")
+                        for ((g, label) in opts) {
+                            val content: @Composable () -> Unit = {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(label); Text(vm.nextIntervals[g] ?: "", fontSize = 11.sp) }
+                            }
+                            if (g == sug) Button(onClick = { vm.grade(g) }, modifier = Modifier.weight(1f)) { content() }
+                            else OutlinedButton(onClick = { vm.grade(g) }, modifier = Modifier.weight(1f)) { content() }
+                        }
                     }
                 }
             }

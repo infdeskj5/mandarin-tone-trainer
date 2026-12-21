@@ -156,94 +156,92 @@ fun SentenceSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
     var wordDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     Scaffold(topBar = { AppBar(Mode.SENTENCE.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (s.loading) { LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-            s.error?.let { Text(it); return@Column }
-            if (s.finished) { LaunchedEffect(Unit) { onDone(s.correct, s.answered) }; return@Column }
-            val sen = s.current ?: return@Column
-            LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${s.index + 1} / ${s.queue.size}  ", style = MaterialTheme.typography.labelMedium)
-                HskBadge(sen.hsk)
-            }
-            Gap(12)
-            BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
-            vm.message?.let { Text(it, color = WrongRed) }
-            Gap(8)
-            Text("${vm.units.size} sílabas", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                vm.units.forEachIndexed { i, u ->
-                    val mark = if (vm.step == 0) Mark.NONE else if (vm.answers[i] in vm.acceptable[i]) Mark.CORRECT else Mark.WRONG
-                    ToneSlot(
-                        tone = if (vm.step == 0) vm.answers[i] else u.syl.tone,
-                        selected = vm.step == 0 && vm.cursor == i, mark = mark,
-                        hintBase = if (vm.hintPinyin || vm.step > 0) u.syl.base else null,
-                        hintChar = if (vm.hintChars || vm.step > 0) u.char else null,
-                        onClick = { if (vm.step == 0) vm.cursor = i },
-                    )
-                    if (u.boundaryAfter) androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+            SessionGate(s, onDone) { sen ->
+                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${s.index + 1} / ${s.queue.size}  ", style = MaterialTheme.typography.labelMedium)
+                    HskBadge(sen.hsk)
                 }
-            }
-            Gap(8)
-            when (vm.step) {
-                0 -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (t in 1..5) OutlinedButton(onClick = { vm.setTone(t) }, modifier = Modifier.weight(1f).height(52.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                            Text(if (t == 5) "·" else "${Pinyin.toneSymbol(t)}$t", color = toneColor(t), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        }
-                        OutlinedButton(onClick = { vm.backspace() }, modifier = Modifier.weight(1f).height(52.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("⌫", fontSize = 20.sp) }
+                Gap(12)
+                BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
+                vm.message?.let { Text(it, color = WrongRed) }
+                Gap(8)
+                Text("${vm.units.size} sílabas", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                    vm.units.forEachIndexed { i, u ->
+                        val mark = if (vm.step == 0) Mark.NONE else if (vm.answers[i] in vm.acceptable[i]) Mark.CORRECT else Mark.WRONG
+                        ToneSlot(
+                            tone = if (vm.step == 0) vm.answers[i] else u.syl.tone,
+                            selected = vm.step == 0 && vm.cursor == i, mark = mark,
+                            hintBase = if (vm.hintPinyin || vm.step > 0) u.syl.base else null,
+                            hintChar = if (vm.hintChars || vm.step > 0) u.char else null,
+                            onClick = { if (vm.step == 0) vm.cursor = i },
+                        )
+                        if (u.boundaryAfter) androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
                     }
-                    Gap(8)
-                    Text("Dicas", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = vm.slow, onClick = { vm.slow = !vm.slow; vm.play() }, label = { Text("Lento") })
-                        FilterChip(selected = vm.hintPinyin, onClick = { vm.hintPinyin = true }, label = { Text("Pinyin sem tons") })
-                        FilterChip(selected = vm.hintChars, onClick = { vm.hintChars = true }, label = { Text("Caracteres") })
-                        FilterChip(selected = vm.hintTranslation, onClick = { vm.hintTranslation = true }, label = { Text("Tradução") })
-                    }
-                    if (vm.hintTranslation) Text(sen.translation, style = MaterialTheme.typography.bodyMedium)
-                    Gap(8)
-                    Button(onClick = { vm.checkTones() }, enabled = vm.answers.all { it != null }, modifier = Modifier.fillMaxWidth()) { Text("Verificar tons") }
                 }
-                1 -> {
-                    Text("Tons: ${vm.toneScore} de ${vm.units.size}", fontWeight = FontWeight.Bold)
-                    Gap(8)
-                    Text("O que a frase significa?", style = MaterialTheme.typography.titleMedium)
-                    for (o in vm.meaningOptions) OutlinedButton(onClick = { vm.chooseMeaning(o) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(o) }
-                }
-                else -> {
-                    Text("Tons: ${vm.toneScore} de ${vm.units.size}", fontWeight = FontWeight.Bold, color = if (vm.toneScore == vm.units.size) CorrectGreen else MaterialTheme.colorScheme.onSurface)
-                    vm.meaningChoice?.let { Text(if (it == sen.translation) "Sentido: correto ✓" else "Sentido: incorreto", color = if (it == sen.translation) CorrectGreen else WrongRed) }
-                    Gap(8)
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text("Toque numa palavra para ver o significado", style = MaterialTheme.typography.labelSmall)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                sen.tokens.forEach { t ->
-                                    if (t.word != null && t.pinyin != null) {
-                                        val syls = Pinyin.parse(t.pinyin)
-                                        TextButton(onClick = { wordDialog = t.word to t.pinyin }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(pinyinText(syls, ""), fontSize = 14.sp)
-                                                Text(hanziText(t.word, syls), fontSize = 24.sp)
-                                            }
-                                        }
-                                    } else Text(t.punct ?: "", fontSize = 24.sp, modifier = Modifier.padding(top = 18.dp))
-                                }
+                Gap(8)
+                when (vm.step) {
+                    0 -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (t in 1..5) OutlinedButton(onClick = { vm.setTone(t) }, modifier = Modifier.weight(1f).height(52.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                                Text(if (t == 5) "·" else "${Pinyin.toneSymbol(t)}$t", color = toneColor(t), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             }
-                            Gap(6)
-                            sen.trPt?.let { Text("🇧🇷 $it") }
-                            sen.trEn?.let { Text("🇬🇧 $it", style = MaterialTheme.typography.bodySmall) }
-                            Gap(6)
-                            Text("Voz: ${sen.speaker} (Tatoeba #${sen.id}) · ${sen.license}", style = MaterialTheme.typography.labelSmall)
+                            OutlinedButton(onClick = { vm.backspace() }, modifier = Modifier.weight(1f).height(52.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("⌫", fontSize = 20.sp) }
                         }
+                        Gap(8)
+                        Text("Dicas", style = MaterialTheme.typography.labelLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(selected = vm.slow, onClick = { vm.slow = !vm.slow; vm.play() }, label = { Text("Lento") })
+                            FilterChip(selected = vm.hintPinyin, onClick = { vm.hintPinyin = true }, label = { Text("Pinyin sem tons") })
+                            FilterChip(selected = vm.hintChars, onClick = { vm.hintChars = true }, label = { Text("Caracteres") })
+                            FilterChip(selected = vm.hintTranslation, onClick = { vm.hintTranslation = true }, label = { Text("Tradução") })
+                        }
+                        if (vm.hintTranslation) Text(sen.translation, style = MaterialTheme.typography.bodyMedium)
+                        Gap(8)
+                        Button(onClick = { vm.checkTones() }, enabled = vm.answers.all { it != null }, modifier = Modifier.fillMaxWidth()) { Text("Verificar tons") }
                     }
-                    Gap(8)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(onClick = { vm.slow = false; vm.play() }, label = { Text("Ouvir") })
-                        AssistChip(onClick = { vm.slow = true; vm.play() }, label = { Text("Ouvir lento") })
+                    1 -> {
+                        Text("Tons: ${vm.toneScore} de ${vm.units.size}", fontWeight = FontWeight.Bold)
+                        Gap(8)
+                        Text("O que a frase significa?", style = MaterialTheme.typography.titleMedium)
+                        for (o in vm.meaningOptions) OutlinedButton(onClick = { vm.chooseMeaning(o) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(o) }
                     }
-                    Gap(8)
-                    Button(onClick = { vm.next() }, modifier = Modifier.fillMaxWidth()) { Text("Próxima frase") }
+                    else -> {
+                        Text("Tons: ${vm.toneScore} de ${vm.units.size}", fontWeight = FontWeight.Bold, color = if (vm.toneScore == vm.units.size) CorrectGreen else MaterialTheme.colorScheme.onSurface)
+                        vm.meaningChoice?.let { Text(if (it == sen.translation) "Sentido: correto ✓" else "Sentido: incorreto", color = if (it == sen.translation) CorrectGreen else WrongRed) }
+                        Gap(8)
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("Toque numa palavra para ver o significado", style = MaterialTheme.typography.labelSmall)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    sen.tokens.forEach { t ->
+                                        if (t.word != null && t.pinyin != null) {
+                                            val syls = Pinyin.parse(t.pinyin)
+                                            TextButton(onClick = { wordDialog = t.word to t.pinyin }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Text(pinyinText(syls, ""), fontSize = 14.sp)
+                                                    Text(hanziText(t.word, syls), fontSize = 24.sp)
+                                                }
+                                            }
+                                        } else Text(t.punct ?: "", fontSize = 24.sp, modifier = Modifier.padding(top = 18.dp))
+                                    }
+                                }
+                                Gap(6)
+                                sen.trPt?.let { Text("🇧🇷 $it") }
+                                sen.trEn?.let { Text("🇬🇧 $it", style = MaterialTheme.typography.bodySmall) }
+                                Gap(6)
+                                Text("Voz: ${sen.speaker} (Tatoeba #${sen.id}) · ${sen.license}", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Gap(8)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AssistChip(onClick = { vm.slow = false; vm.play() }, label = { Text("Ouvir") })
+                            AssistChip(onClick = { vm.slow = true; vm.play() }, label = { Text("Ouvir lento") })
+                        }
+                        Gap(8)
+                        Button(onClick = { vm.next() }, modifier = Modifier.fillMaxWidth()) { Text("Próxima frase") }
+                    }
                 }
             }
         }
