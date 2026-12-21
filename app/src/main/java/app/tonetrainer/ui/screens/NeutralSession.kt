@@ -41,6 +41,8 @@ import app.tonetrainer.data.Syl
 import app.tonetrainer.practice.Mode
 import app.tonetrainer.practice.NeutralItem
 import app.tonetrainer.ui.components.AppBar
+import app.tonetrainer.ui.components.FeedbackCard
+import app.tonetrainer.ui.components.SessionHeader
 import app.tonetrainer.ui.components.BigPlayButton
 import app.tonetrainer.ui.components.Gap
 import app.tonetrainer.ui.components.HskBadge
@@ -137,8 +139,7 @@ fun NeutralSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
     Scaffold(topBar = { AppBar(Mode.NEUTRAL.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SessionGate(s, onDone) { item ->
-                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-                Text("${s.index + 1} / ${s.queue.size}   ·   acertos: ${s.correct}", style = MaterialTheme.typography.labelMedium)
+                SessionHeader(s.index, s.queue.size, s.correct)
                 Gap(16)
                 BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
                 if (item.item.audio.size > 1) TextButton(onClick = { vm.otherVoice() }) { Text("Outra voz") }
@@ -178,9 +179,8 @@ private fun NeutralFeedback(vm: NeutralVM, item: NeutralItem) {
     val ok = vm.chosen == item.answer
     val w = item.item.word
     val syls = item.item.syls
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (ok) "Correto! 对了！" else "Não foi dessa vez", color = if (ok) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    FeedbackCard(ok) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Gap(8)
             Text(hanziText(w.simp, syls), fontSize = 44.sp)
             Text(pinyinText(syls), fontSize = 22.sp)

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -51,6 +53,8 @@ import app.tonetrainer.practice.Grading
 import app.tonetrainer.practice.Mode
 import app.tonetrainer.practice.WordItem
 import app.tonetrainer.ui.components.AppBar
+import app.tonetrainer.ui.components.FeedbackCard
+import app.tonetrainer.ui.components.SessionHeader
 import app.tonetrainer.ui.components.BigPlayButton
 import app.tonetrainer.ui.components.Gap
 import app.tonetrainer.ui.components.HskBadge
@@ -240,8 +244,7 @@ fun WordSessionScreen(mode: Mode, onBack: () -> Unit, onDone: (Int, Int) -> Unit
     Scaffold(topBar = { AppBar(mode.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SessionGate(s, onDone) { item ->
-                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-                Text("${s.index + 1} / ${s.queue.size}   ·   acertos: ${s.correct}", style = MaterialTheme.typography.labelMedium)
+                SessionHeader(s.index, s.queue.size, s.correct)
                 Gap(16)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
@@ -264,7 +267,7 @@ fun WordSessionScreen(mode: Mode, onBack: () -> Unit, onDone: (Int, Int) -> Unit
                                 header = if (mode == Mode.WORD_TONES) "${i + 1}ª" else null,
                                 labels = if (mode == Mode.SYLLABLE_CHOICE) syllableLabels(syl.base) else toneLabels(),
                                 selected = vm.answers[i], marks = marks, enabled = !vm.checked,
-                                onSelect = { vm.select(i, it) }, modifier = Modifier.width(if (mode == Mode.SYLLABLE_CHOICE) 96.dp else 84.dp),
+                                onSelect = { vm.select(i, it) }, modifier = Modifier.width(if (mode == Mode.SYLLABLE_CHOICE) 112.dp else 96.dp),
                             )
                         }
                     }
@@ -314,9 +317,8 @@ private fun TypingInput(vm: WordSessionVM, item: WordItem) {
 private fun WordFeedback(vm: WordSessionVM, item: WordItem) {
     val app = App.instance
     val ok = vm.results.all { it } && (vm.mode != Mode.TYPING || vm.typed.size == item.syls.size)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (ok) "Correto! 对了！" else "Não foi dessa vez", color = if (ok) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    FeedbackCard(ok) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Gap(8)
             Text(hanziText(item.word.simp, item.syls), fontSize = 48.sp)
             Text(pinyinText(item.syls), fontSize = 24.sp)
@@ -352,23 +354,49 @@ private fun WordFeedback(vm: WordSessionVM, item: WordItem) {
 
 @Composable
 fun SessionSummary(correct: Int, total: Int, onAgain: () -> Unit, onHome: () -> Unit) {
+    val pct = if (total > 0) correct * 100 / total else 0
+    val anim = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(pct) { anim.animateTo(pct / 100f, androidx.compose.animation.core.tween(900)) }
+    val ringColor = when {
+        pct >= 90 -> CorrectGreen
+        pct >= 70 -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.tertiary
+    }
     Scaffold(topBar = { AppBar("Resultado") }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            val pct = if (total > 0) correct * 100 / total else 0
-            Text("$pct%", fontSize = 64.sp, fontWeight = FontWeight.Bold)
-            Text("$correct de $total respostas corretas")
-            Gap(16)
+            androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    progress = { anim.value }, modifier = Modifier.size(200.dp), strokeWidth = 16.dp, color = ringColor,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$pct%", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Text("$correct de $total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Gap(28)
             Text(
                 when {
-                    pct >= 90 -> "Excelente! Considere subir o nível HSK ou praticar com 3+ sílabas."
-                    pct >= 70 -> "Bom trabalho. Os itens errados voltarão com mais frequência."
-                    else -> "Continue: errar e corrigir é como o ouvido aprende. Sessões curtas todos os dias rendem mais."
+                    pct >= 90 -> "Excelente! 太棒了！"
+                    pct >= 70 -> "Bom trabalho! 很好！"
+                    else -> "Continue praticando! 加油！"
                 },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.headlineSmall,
             )
-            Gap(24)
-            Button(onClick = onAgain, modifier = Modifier.fillMaxWidth()) { Text("Nova sessão") }
-            OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth()) { Text("Início") }
+            Gap(8)
+            Text(
+                when {
+                    pct >= 90 -> "Considere subir o nível HSK ou praticar com 3 ou mais sílabas."
+                    pct >= 70 -> "Os itens que você errou vão aparecer com mais frequência."
+                    else -> "Errar e corrigir é como o ouvido aprende. Sessões curtas todos os dias rendem mais."
+                },
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Gap(32)
+            Button(onClick = onAgain, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Nova sessão") }
+            Gap(8)
+            OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Início") }
         }
     }
 }

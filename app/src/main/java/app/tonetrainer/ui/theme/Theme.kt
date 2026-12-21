@@ -2,7 +2,13 @@ package app.tonetrainer.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -59,6 +65,30 @@ private val Dark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF3D3231),
 )
 
+private val base = Typography()
+
+/** Bolder headings and slightly roomier body text than the Material defaults. */
+val AppTypography = Typography(
+    displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Bold),
+    headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+    headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
+    headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold),
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    titleSmall = base.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+    bodyLarge = base.bodyLarge.copy(lineHeight = 26.sp),
+    bodyMedium = base.bodyMedium.copy(lineHeight = 22.sp),
+    labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+)
+
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
+
 /** Colours for right/wrong feedback, readable on both light and dark surfaces. */
 data class FeedbackColors(val correct: Color, val wrong: Color)
 
@@ -94,7 +124,7 @@ fun AppTheme(content: @Composable () -> Unit) {
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalDark provides dark) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes, content = content)
     }
 }
 

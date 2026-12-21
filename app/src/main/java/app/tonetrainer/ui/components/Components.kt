@@ -27,7 +27,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -100,14 +102,8 @@ fun hanziText(word: String, syls: List<Syl>): AnnotatedString {
 }
 
 @Composable
-fun BigPlayButton(onClick: () -> Unit, enabled: Boolean = true, label: String = "Ouvir") {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FilledIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(84.dp)) {
-            Icon(Icons.Filled.PlayArrow, label, modifier = Modifier.size(52.dp))
-        }
-        Text(label, style = MaterialTheme.typography.labelMedium)
-    }
-}
+fun BigPlayButton(onClick: () -> Unit, enabled: Boolean = true, label: String = "Ouvir") =
+    PlayCircle(onClick = onClick, playing = !enabled, label = label)
 
 @Composable
 fun SmallPlay(onClick: () -> Unit, enabled: Boolean = true) {
@@ -132,37 +128,39 @@ fun ToneColumn(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.widthIn(min = 64.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (header != null) Text(header, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    Column(modifier.widthIn(min = 64.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (header != null) Text(header, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         for (t in 1..5) {
             val mark = marks[t] ?: Mark.NONE
             val sel = selected == t
-            val border = when (mark) {
-                Mark.CORRECT -> BorderStroke(3.dp, CorrectGreen)
-                Mark.WRONG -> BorderStroke(3.dp, WrongRed)
-                Mark.ANSWER -> BorderStroke(3.dp, CorrectGreen)
-                Mark.NONE -> if (sel) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            val tc = toneColor(t)
+            val accent = when (mark) {
+                Mark.CORRECT, Mark.ANSWER -> CorrectGreen
+                Mark.WRONG -> WrongRed
+                Mark.NONE -> if (sel) tc.takeIf { App.instance.prefs.toneColors } ?: MaterialTheme.colorScheme.primary else null
             }
             val bg = when {
-                mark == Mark.CORRECT || mark == Mark.ANSWER -> CorrectGreen.copy(alpha = 0.15f)
-                mark == Mark.WRONG -> WrongRed.copy(alpha = 0.15f)
-                sel -> MaterialTheme.colorScheme.primaryContainer
-                else -> Color.Transparent
+                accent != null -> accent.copy(alpha = if (sel || mark != Mark.NONE) 0.18f else 0.1f)
+                else -> MaterialTheme.colorScheme.surfaceContainerHigh
             }
-            OutlinedButton(
-                onClick = { onSelect(t) }, enabled = enabled, border = border,
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = bg),
-                modifier = Modifier.fillMaxWidth().height(46.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+            Surface(
+                onClick = { onSelect(t) }, enabled = enabled,
+                shape = MaterialTheme.shapes.small, color = bg,
+                border = if (accent != null) BorderStroke(2.dp, accent) else null,
+                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("tone-$t"),
             ) {
-                Text(labels[t - 1], color = toneColor(t), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    ToneGlyph(t, tc, Modifier.size(20.dp, 14.dp), stroke = 2.5.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(labels[t - 1], color = if (App.instance.prefs.toneColors) tc else MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
             }
         }
     }
 }
 
-fun toneLabels(): List<String> = (1..5).map { t -> if (t == 5) "· neutro" else "${Pinyin.toneSymbol(t)} $t" }
-fun syllableLabels(base: String): List<String> = (1..5).map { t -> Pinyin.mark(base, t) + if (t == 5) " ·" else "" }
+fun toneLabels(): List<String> = (1..5).map { t -> if (t == 5) "neutro" else "$t" }
+fun syllableLabels(base: String): List<String> = (1..5).map { t -> Pinyin.mark(base, t) }
 
 @Composable
 fun ToneSlot(tone: Int?, selected: Boolean, mark: Mark, hintBase: String?, hintChar: String?, onClick: () -> Unit) {

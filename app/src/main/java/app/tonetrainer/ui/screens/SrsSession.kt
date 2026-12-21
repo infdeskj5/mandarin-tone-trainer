@@ -39,6 +39,8 @@ import app.tonetrainer.practice.Grading
 import app.tonetrainer.practice.Mode
 import app.tonetrainer.srs.Fsrs
 import app.tonetrainer.ui.components.AppBar
+import app.tonetrainer.ui.components.FeedbackCard
+import app.tonetrainer.ui.components.SessionHeader
 import app.tonetrainer.ui.components.Gap
 import app.tonetrainer.ui.components.HskBadge
 import app.tonetrainer.ui.components.Mark
@@ -149,8 +151,7 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
     Scaffold(topBar = { AppBar(Mode.SRS.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SessionGate(s, onDone) { c ->
-                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-                Text("${s.index + 1} / ${s.queue.size}" + if (c.state.isNew) "  ·  nova" else "", style = MaterialTheme.typography.labelMedium)
+                SessionHeader(s.index, s.queue.size, s.correct, if (c.state.isNew) "nova" else null)
                 Gap(12)
                 HskBadge(c.hsk)
                 Text(if (vm.phase == 2) hanziText(c.simp, c.syls) else androidx.compose.ui.text.AnnotatedString(c.simp), fontSize = 56.sp)
@@ -177,7 +178,7 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                         ToneColumn(
                             header = if (prefs.showBaseInSrs) syl.base.replace('v', 'ü') else "${i + 1}ª",
                             labels = toneLabels(), selected = vm.answers[i], marks = marks, enabled = vm.phase < 2,
-                            onSelect = { t -> vm.answers[i] = t }, modifier = Modifier.width(84.dp),
+                            onSelect = { t -> vm.answers[i] = t }, modifier = Modifier.width(96.dp),
                         )
                     }
                 }
@@ -186,9 +187,10 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                     Button(onClick = { vm.check() }, enabled = vm.answers.all { it != null }, modifier = Modifier.fillMaxWidth()) { Text("Verificar") }
                     if (vm.phase == 0) OutlinedButton(onClick = { vm.dontKnow() }, modifier = Modifier.fillMaxWidth()) { Text("Não sei — ouvir") }
                 } else {
-                    Text(if (vm.firstTryOk) "Correto!" else "A resposta está marcada em verde.", color = if (vm.firstTryOk) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold)
-                    Sandhi.explain(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    Grading.neutralNote(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    FeedbackCard(vm.firstTryOk, if (vm.firstTryOk) "Correto!" else "Resposta em verde") {
+                        Sandhi.explain(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        Grading.neutralNote(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    }
                     TextButton(onClick = { vm.play() }) { Text("▶ Ouvir") }
                     val sug = vm.suggested()
                     Text("Como foi? (sugestão destacada)", style = MaterialTheme.typography.labelMedium)

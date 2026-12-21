@@ -45,6 +45,7 @@ import app.tonetrainer.data.Sandhi
 import app.tonetrainer.data.Sentence
 import app.tonetrainer.data.Word
 import app.tonetrainer.ui.components.AppBar
+import app.tonetrainer.ui.components.SessionHeader
 import app.tonetrainer.ui.components.BigPlayButton
 import app.tonetrainer.ui.components.Gap
 import app.tonetrainer.ui.components.HskBadge
@@ -160,11 +161,7 @@ fun SentenceSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
     Scaffold(topBar = { AppBar(Mode.SENTENCE.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SessionGate(s, onDone) { sen ->
-                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${s.index + 1} / ${s.queue.size}  ", style = MaterialTheme.typography.labelMedium)
-                    HskBadge(sen.hsk)
-                }
+                SessionHeader(s.index, s.queue.size, s.correct, if (sen.hsk in 1..6) "HSK ${sen.hsk}" else "acima do HSK 6")
                 Gap(12)
                 BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
                 vm.message?.let { Text(it, color = WrongRed) }

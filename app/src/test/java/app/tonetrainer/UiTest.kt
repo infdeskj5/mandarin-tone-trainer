@@ -35,8 +35,8 @@ class UiTest {
     @Test fun answerAndNext() {
         open("Adivinhe os tons")
         // answer every column with tone 1 and go on to the next word
-        rule.onAllNodesWithText("ˉ 1", substring = true).fetchSemanticsNodes().indices.forEach {
-            rule.onAllNodesWithText("ˉ 1", substring = true)[it].performScrollTo().performClick()
+        rule.onAllNodes(androidx.compose.ui.test.hasTestTag("tone-1")).fetchSemanticsNodes().indices.forEach {
+            rule.onAllNodes(androidx.compose.ui.test.hasTestTag("tone-1"))[it].performScrollTo().performClick()
         }
         rule.onNodeWithText("Verificar").performScrollTo().performClick()
         rule.waitForIdle()

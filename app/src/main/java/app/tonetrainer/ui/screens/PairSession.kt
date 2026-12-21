@@ -40,6 +40,8 @@ import app.tonetrainer.practice.Mode
 import app.tonetrainer.practice.PairCategory
 import app.tonetrainer.practice.PairItem
 import app.tonetrainer.ui.components.AppBar
+import app.tonetrainer.ui.components.FeedbackCard
+import app.tonetrainer.ui.components.SessionHeader
 import app.tonetrainer.ui.components.BigPlayButton
 import app.tonetrainer.ui.components.Gap
 import app.tonetrainer.ui.components.SmallPlay
@@ -108,8 +110,7 @@ fun PairSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                 Gap(8)
                 for (c in PairCategory.entries) OutlinedButton(onClick = { vm.start(c) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(c.title) }
             } else SessionGate(s, onDone) { item ->
-                LinearProgressIndicator(progress = { s.index.toFloat() / s.queue.size }, modifier = Modifier.fillMaxWidth())
-                Text("${s.index + 1} / ${s.queue.size}   ·   ${vm.category?.title}", style = MaterialTheme.typography.labelMedium)
+                SessionHeader(s.index, s.queue.size, s.correct, vm.category?.title)
                 Gap(16)
                 BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
                 vm.audio?.let { Text("Voz: ${it.speaker}", style = MaterialTheme.typography.labelSmall) }
@@ -136,9 +137,11 @@ fun PairSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                 if (vm.chosen != null) {
                     Gap(8)
                     val ok = vm.chosen!!.base == item.target.base
-                    Text(if (ok) "Correto!" else "Era ${item.target.marked}", color = if (ok) CorrectGreen else WrongRed, fontWeight = FontWeight.Bold)
-                    vm.example(item.target)?.let { Text("Ex.: $it", style = MaterialTheme.typography.bodySmall) }
-                    Text("Toque ▶ ao lado de cada opção para comparar.", style = MaterialTheme.typography.labelSmall)
+                    FeedbackCard(ok, if (ok) "Correto!" else "Era ${item.target.marked}") {
+                        Gap(6)
+                        vm.example(item.target)?.let { Text("Ex.: $it", style = MaterialTheme.typography.bodyMedium) }
+                        Text("Toque ▶ ao lado de cada opção para comparar.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Gap(8)
                     Button(onClick = { vm.next() }, modifier = Modifier.fillMaxWidth()) { Text("Próxima") }
                 }
