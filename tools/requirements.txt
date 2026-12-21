@@ -1,0 +1,2 @@
+pypinyin>=0.50
+jieba>=0.42
