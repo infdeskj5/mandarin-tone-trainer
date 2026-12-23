@@ -48,7 +48,11 @@ data class Speaker(
 )
 
 /** Read-only content shipped in assets/content.db (built by tools/build_content.py). */
-class ContentDb(private val context: Context) {
+class ContentDb(private val context: Context, private val hskVersion: () -> Int = { 2 }) {
+    /** Level and frequency columns for the selected HSK version (2.0 or 3.0). */
+    private val H get() = if (hskVersion() == 3) "hsk3" else "hsk"
+    private val F get() = if (hskVersion() == 3) "freq3" else "freq"
+
     val db: SQLiteDatabase by lazy { open() }
 
     private fun open(): SQLiteDatabase {
@@ -70,15 +74,15 @@ class ContentDb(private val context: Context) {
         hsk = c.getInt(4), nread = c.getInt(5), taiwan = c.getInt(6) != 0,
     )
 
-    private val WCOLS = "simp,trad,pinyin,defs,hsk,nread,taiwan"
+    private val WCOLS get() = "simp,trad,pinyin,defs,$H,nread,taiwan"
 
     fun hskWords(maxLevel: Int): List<Word> =
-        db.rawQuery("SELECT $WCOLS FROM words WHERE hsk BETWEEN 1 AND ? ORDER BY hsk, freq", arrayOf("$maxLevel")).use { c ->
+        db.rawQuery("SELECT $WCOLS FROM words WHERE $H BETWEEN 1 AND ? ORDER BY $H, $F", arrayOf("$maxLevel")).use { c ->
             buildList { while (c.moveToNext()) add(wordFrom(c)) }
         }
 
     fun wordsBySimp(simp: String): List<Word> =
-        db.rawQuery("SELECT $WCOLS FROM words WHERE simp=? ORDER BY hsk=0, proper", arrayOf(simp)).use { c ->
+        db.rawQuery("SELECT $WCOLS FROM words WHERE simp=? ORDER BY $H=0, proper", arrayOf(simp)).use { c ->
             buildList { while (c.moveToNext()) add(wordFrom(c)) }
         }
 
@@ -89,13 +93,13 @@ class ContentDb(private val context: Context) {
 
     /** Best HSK level of a simplified word (0 = not in HSK 2.0). */
     fun hskOf(simp: String): Int =
-        db.rawQuery("SELECT MAX(hsk) FROM words WHERE simp=? AND hsk>0", arrayOf(simp)).use { c ->
+        db.rawQuery("SELECT MAX($H) FROM words WHERE simp=? AND $H>0", arrayOf(simp)).use { c ->
             if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else 0
         }
 
     /** Words with the given exact numbered pinyin (homophones). */
     fun homophones(pinyin: String, limit: Int = 8): List<Word> =
-        db.rawQuery("SELECT $WCOLS FROM words WHERE pinyin=? AND proper=0 ORDER BY hsk=0, hsk, freq LIMIT ?", arrayOf(pinyin, "$limit")).use { c ->
+        db.rawQuery("SELECT $WCOLS FROM words WHERE pinyin=? AND proper=0 ORDER BY $H=0, $H, $F LIMIT ?", arrayOf(pinyin, "$limit")).use { c ->
             buildList { while (c.moveToNext()) add(wordFrom(c)) }
         }
 
@@ -107,7 +111,7 @@ class ContentDb(private val context: Context) {
         fun run(sql: String, vararg a: String) = db.rawQuery(sql, arrayOf(*a)).use { c ->
             while (c.moveToNext() && out.size < limit) { val w = wordFrom(c); out.putIfAbsent(w.key, w) }
         }
-        val order = "ORDER BY (hsk=0), hsk, freq, length(simp)"
+        val order = "ORDER BY ($H=0), $H, $F, length(simp)"
         if (q.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN }) {
             run("SELECT $WCOLS FROM words WHERE simp=? OR trad=? $order", q, q)
             run("SELECT $WCOLS FROM words WHERE simp LIKE ? $order LIMIT $limit", "$q%")
@@ -211,7 +215,7 @@ class ContentDb(private val context: Context) {
         }
 
     fun sentences(maxLevel: Int): List<Sentence> =
-        db.rawQuery("SELECT id,text,tokens,nsyl,hsk,tr_pt,tr_en,speaker,audio_id,license FROM sentences WHERE hsk<=? ORDER BY hsk DESC", arrayOf("$maxLevel")).use { c ->
+        db.rawQuery("SELECT id,text,tokens,nsyl,$H,tr_pt,tr_en,speaker,audio_id,license FROM sentences WHERE $H<=? ORDER BY $H DESC", arrayOf("$maxLevel")).use { c ->
             buildList {
                 while (c.moveToNext()) add(
                     Sentence(
@@ -223,7 +227,7 @@ class ContentDb(private val context: Context) {
         }
 
     fun sentenceCounts(): Map<Int, Int> =
-        db.rawQuery("SELECT hsk, COUNT(*) FROM sentences GROUP BY hsk", null).use { c ->
+        db.rawQuery("SELECT $H, COUNT(*) FROM sentences GROUP BY $H", null).use { c ->
             buildMap { while (c.moveToNext()) put(c.getInt(0), c.getInt(1)) }
         }
 

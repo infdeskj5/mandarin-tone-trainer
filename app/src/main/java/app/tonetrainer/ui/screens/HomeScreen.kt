@@ -110,7 +110,7 @@ fun HomeScreen(nav: (String) -> Unit) {
                         Text("$streak", style = MaterialTheme.typography.displaySmall, color = on)
                         Text(if (streak == 1) "  dia seguido" else "  dias seguidos", style = MaterialTheme.typography.titleMedium, color = on, modifier = Modifier.padding(bottom = 6.dp))
                     }
-                    Text("Hoje: $today respostas  ·  HSK 1–${app.prefs.hskLevel}", style = MaterialTheme.typography.bodyMedium, color = on.copy(alpha = 0.85f))
+                    Text("Hoje: $today respostas  ·  ${app.prefs.hskRange}", style = MaterialTheme.typography.bodyMedium, color = on.copy(alpha = 0.85f))
                     Gap(18)
                     Surface(shape = MaterialTheme.shapes.medium, color = on.copy(alpha = 0.12f), modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

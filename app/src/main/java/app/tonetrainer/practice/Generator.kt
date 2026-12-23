@@ -41,22 +41,24 @@ enum class PairCategory(val title: String) {
 
 class Generator(private val app: App) {
     private val rnd = Random(System.nanoTime())
-    private var cachedLevel = -1
+    private var cachedLevel = ""
     private var cachedWords: List<Word> = emptyList()
 
-    private var sentenceCache: Pair<Int, List<Sentence>>? = null
+    private var sentenceCache: Pair<String, List<Sentence>>? = null
 
     @Synchronized
     private fun allSentences(level: Int): List<Sentence> {
-        sentenceCache?.let { (lv, list) -> if (lv == level) return list }
-        return app.content.sentences(level).also { sentenceCache = level to it }
+        val key = "${app.prefs.hskVersion}:$level"
+        sentenceCache?.let { (k, list) -> if (k == key) return list }
+        return app.content.sentences(level).also { sentenceCache = key to it }
     }
 
     private fun hskWords(): List<Word> {
         val lv = app.prefs.hskLevel
-        if (lv != cachedLevel) {
+        val key = "${app.prefs.hskVersion}:$lv"
+        if (key != cachedLevel) {
             cachedWords = app.content.hskWords(lv).distinctBy { it.key }
-            cachedLevel = lv
+            cachedLevel = key
         }
         return cachedWords
     }

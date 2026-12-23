@@ -153,7 +153,7 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
             SessionGate(s, onDone) { c ->
                 SessionHeader(s.index, s.queue.size, s.correct, if (c.state.isNew) "nova" else null)
                 Gap(12)
-                HskBadge(c.hsk)
+                HskBadge(androidx.compose.runtime.remember(c.simp, App.instance.prefs.hskVersion) { App.instance.content.hskOf(c.simp) })
                 Text(if (vm.phase == 2) hanziText(c.simp, c.syls) else androidx.compose.ui.text.AnnotatedString(c.simp), fontSize = 56.sp)
                 if (vm.phase == 2) Text(pinyinText(c.syls), fontSize = 24.sp)
                 Text(c.defs.split('/').take(3).joinToString("; "), style = MaterialTheme.typography.bodyMedium)

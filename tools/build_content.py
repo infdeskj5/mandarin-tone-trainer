@@ -4,7 +4,7 @@ Builds app/src/main/assets/content.db (and the bundled syllable recordings)
 from open data sources:
 
   * CC-CEDICT (CC BY-SA 4.0)                   -> dictionary + readings
-  * complete-hsk-vocabulary (MIT)              -> HSK 2.0 levels (tags o1..o6)
+  * complete-hsk-vocabulary (MIT)              -> HSK 2.0 levels (tags o1..o6) and HSK 3.0 levels (n1..n7, 7 = 7–9)
   * hugolpz/audio-cmn (CC BY-SA 4.0)           -> native word audio (Yue Tan) and
                                                   syllable audio (Chen Wang)
   * Tatoeba (sentences CC BY 2.0 FR; audio per contributor) -> native sentences
@@ -143,6 +143,24 @@ def load_cedict():
     return entries
 
 
+def load_hsk3():
+    """HSK 3.0 (2021) levels 1–6 plus the combined 7–9 band, stored as 7."""
+    data = json.load(open_text("hsk.json"))
+    level, readings, freq = {}, {}, {}
+    for e in data:
+        new = [int(x[1:]) for x in e["l"] if x.startswith("n")]
+        if not new:
+            continue
+        s = e["s"]
+        level[s] = min(level.get(s, 9), min(new))
+        freq[s] = e.get("q", 999999)
+        for f in e["f"]:
+            sy = norm_syllables(f["i"]["n"])
+            if sy:
+                readings.setdefault(s, set()).add(" ".join(sy))
+    return level, readings, freq
+
+
 def load_hsk():
     data = json.load(open_text("hsk.json"))
     level = {}
@@ -203,6 +221,8 @@ def main():
     log("CC-CEDICT…")
     ced = load_cedict()
     hsk_level, hsk_readings, hsk_freq = load_hsk()
+    hsk3_level, hsk3_readings, hsk3_freq = load_hsk3()
+    log(len(hsk3_level), "HSK 3.0 words")
     log(len(ced), "entries;", len(hsk_level), "HSK 2.0 words")
 
     # readings per simplified headword (common-noun readings preferred)
@@ -236,7 +256,8 @@ def main():
         pinyin TEXT NOT NULL, plain TEXT NOT NULL, defs TEXT NOT NULL,
         hsk INTEGER NOT NULL DEFAULT 0, freq INTEGER NOT NULL DEFAULT 999999,
         proper INTEGER NOT NULL DEFAULT 0, taiwan INTEGER NOT NULL DEFAULT 0,
-        nread INTEGER NOT NULL DEFAULT 1);
+        nread INTEGER NOT NULL DEFAULT 1, hsk3 INTEGER NOT NULL DEFAULT 0,
+        freq3 INTEGER NOT NULL DEFAULT 999999);
     CREATE TABLE word_audio(
         id INTEGER PRIMARY KEY, simp TEXT NOT NULL, pinyin TEXT NOT NULL,
         speaker TEXT NOT NULL, url TEXT NOT NULL);
@@ -249,30 +270,36 @@ def main():
         id INTEGER PRIMARY KEY, text TEXT NOT NULL, tokens TEXT NOT NULL,
         nsyl INTEGER NOT NULL, hsk INTEGER NOT NULL, tr_pt TEXT, tr_en TEXT,
         speaker TEXT NOT NULL, audio_id INTEGER NOT NULL, license TEXT NOT NULL,
-        orig_script TEXT NOT NULL);
+        orig_script TEXT NOT NULL, hsk3 INTEGER NOT NULL);
     """)
 
     # ---- words
     rows = []
     for simp, es in by_simp.items():
         distinct = {" ".join(e["sy"]) for e in es}
-        hl = hsk_level.get(simp, 0)
-        hr = hsk_readings.get(simp, set())
-        for e in es:
-            py = " ".join(e["sy"])
+        def level_of(levels, readings_of, e, py):
+            hl = levels.get(simp, 0)
+            hr = readings_of.get(simp, set())
             lv = hl if hl and (not hr or py in hr or len(distinct) == 1) else 0
             if lv and e["proper"] and not (py in hr):
                 lv = 0
+            return lv
+        for e in es:
+            py = " ".join(e["sy"])
+            lv = level_of(hsk_level, hsk_readings, e, py)
+            lv3 = level_of(hsk3_level, hsk3_readings, e, py)
             plain = "".join(syl_base(s) for s in e["sy"])
             rows.append((simp, e["trad"], py, plain, "/".join(e["defs"]), lv,
                          hsk_freq.get(simp, 999999) if lv else 999999,
-                         int(e["proper"]), int(e["taiwan"]), len(distinct)))
-    c.executemany("INSERT INTO words(simp,trad,pinyin,plain,defs,hsk,freq,proper,taiwan,nread)"
-                  " VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
+                         int(e["proper"]), int(e["taiwan"]), len(distinct), lv3,
+                         hsk3_freq.get(simp, 999999) if lv3 else 999999))
+    c.executemany("INSERT INTO words(simp,trad,pinyin,plain,defs,hsk,freq,proper,taiwan,nread,hsk3,freq3)"
+                  " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     c.execute("CREATE INDEX w_simp ON words(simp)")
     c.execute("CREATE INDEX w_plain ON words(plain)")
     c.execute("CREATE INDEX w_pinyin ON words(pinyin)")
     c.execute("CREATE INDEX w_hsk ON words(hsk)")
+    c.execute("CREATE INDEX w_hsk3 ON words(hsk3)")
     log("words:", len(rows))
 
     # ---- syllables (Chen Wang)
@@ -353,9 +380,7 @@ def main():
     import jieba
     jieba.setLogLevel(60)
 
-    hsk_words = hsk_level
-
-    def word_level(w):
+    def word_level(w, hsk_words=hsk_level, above=7):
         if w in hsk_words:
             return hsk_words[w]
         # max-match decomposition into HSK words
@@ -367,7 +392,7 @@ def main():
                 sub = w[i:j]
                 if sub in hsk_words:
                     best[j] = min(best[j], max(best[i], hsk_words[sub]))
-        return best[len(w)] if best[len(w)] < 99 else 7
+        return best[len(w)] if best[len(w)] < 99 else above
 
     def tokens_from_latn(text, latn):
         """Align Tatoeba's numbered pinyin (word-grouped) with the characters."""
@@ -454,11 +479,12 @@ def main():
         nsyl = sum(len(t["p"].split()) for t in words)
         if nsyl < 3 or nsyl > 28:
             continue
-        lv = 1
+        lv = lv3 = 1
         for t in words:
             if t.get("n"):
                 continue  # proper names don't count against the level
             lv = max(lv, word_level(t["w"]))
+            lv3 = max(lv3, word_level(t["w"], hsk3_level, 8))
         pt = [texts["por"][x] for x in links["por"].get(sid, []) if x in texts["por"]]
         en = [texts["eng"][x] for x in links["eng"].get(sid, []) if x in texts["eng"]]
         if not pt and not en:
@@ -466,11 +492,13 @@ def main():
         sent_rows.append((int(sid), simp, json.dumps(toks, ensure_ascii=False, separators=(",", ":")),
                           nsyl, lv, pt[0] if pt else None, en[0] if en else None, user, aid,
                           lic or "sem licença livre (reprodução via tatoeba.org)",
-                          "T" if is_trad else "S"))
-    c.executemany("INSERT INTO sentences VALUES (?,?,?,?,?,?,?,?,?,?,?)", sent_rows)
+                          "T" if is_trad else "S", lv3))
+    c.executemany("INSERT INTO sentences VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", sent_rows)
     c.execute("CREATE INDEX s_hsk ON sentences(hsk)")
+    c.execute("CREATE INDEX s_hsk3 ON sentences(hsk3)")
     from collections import Counter
-    log("sentences:", len(sent_rows), sorted(Counter(r[4] for r in sent_rows).items()))
+    log("sentences:", len(sent_rows), "HSK 2.0:", sorted(Counter(r[4] for r in sent_rows).items()),
+        "HSK 3.0:", sorted(Counter(r[11] for r in sent_rows).items()))
     for user, (n, ntrad, lic) in spk_stats.items():
         ratio = ntrad / n if n else 0.0
         flagged = int(ratio >= TRAD_FLAG_RATIO)

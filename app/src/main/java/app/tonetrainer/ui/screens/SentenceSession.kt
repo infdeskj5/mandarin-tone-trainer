@@ -161,7 +161,7 @@ fun SentenceSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
     Scaffold(topBar = { AppBar(Mode.SENTENCE.title, onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SessionGate(s, onDone) { sen ->
-                SessionHeader(s.index, s.queue.size, s.correct, if (sen.hsk in 1..6) "HSK ${sen.hsk}" else "acima do HSK 6")
+                SessionHeader(s.index, s.queue.size, s.correct, App.instance.prefs.hskName(sen.hsk) ?: "acima do HSK")
                 Gap(12)
                 BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
                 vm.message?.let { Text(it, color = WrongRed) }

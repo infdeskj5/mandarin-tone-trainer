@@ -33,12 +33,12 @@ Antes de cada sessão aparecem **dicas de escuta**: contornos, meio 3º tom, 2º
 |---|---|---|
 | [Audio-CMN](https://github.com/hugolpz/audio-cmn) — Chen Wang | 1.660 sílabas, 4 tons (CC BY-SA) | incluídas no APK (offline) |
 | Audio-CMN — Yue Tan | 8.134 palavras do HSK com leitura única (CC BY-SA) | baixadas sob demanda e guardadas em cache |
-| [Tatoeba](https://tatoeba.org) | 4.401 frases com áudio e tradução, classificadas por HSK 2.0 | áudio tocado a partir do tatoeba.org |
+| [Tatoeba](https://tatoeba.org) | 4.401 frases com áudio e tradução, classificadas por HSK 2.0 e 3.0 | áudio tocado a partir do tatoeba.org |
 | Seu `android.db` | gravações do Forvo etc. (Local Audio Server do Anki) | importado e filtrado no aparelho |
 
 Fontes avaliadas e descartadas: *Tone Perfect* (MSU), que exige cadastro e não permite redistribuir; *no7z/hsk-sentences-audio*, que usa voz sintética; AISHELL e THCHS-30, que são noticiário fora do HSK; Common Voice, de qualidade irregular e sem nível.
 
-**Frases por HSK 2.0:** cada frase é segmentada (usando a transcrição do Tatoeba, com pypinyin/jieba como reserva) e recebe o **maior nível HSK entre suas palavras**. Nomes próprios não contam. No app aparecem só as frases até o nível escolhido nas configurações. Contagem por nível: HSK1 110 · HSK2 234 · HSK3 282 · HSK4 353 · HSK5 343 · HSK6 209 (o resto tem vocabulário acima do HSK 6).
+**Frases por HSK (2.0 ou 3.0, à escolha nas configurações):** cada frase é segmentada (usando a transcrição do Tatoeba, com pypinyin/jieba como reserva) e recebe o **maior nível HSK entre suas palavras**. Nomes próprios não contam. No app aparecem só as frases até o nível escolhido nas configurações. Contagem por nível — HSK 2.0: 1: 110 · 2: 234 · 3: 282 · 4: 353 · 5: 343 · 6: 209; HSK 3.0: 1: 444 · 2: 568 · 3: 631 · 4: 463 · 5: 398 · 6: 242 · 7–9: 658 (o resto tem vocabulário fora da lista). As gravações de palavras de Yue Tan cobrem a lista do HSK 2.0; no HSK 3.0, palavras novas só têm áudio pela base importada ou por homofonia.
 
 **Sotaque de Taiwan/HK:** falantes cuja maioria das gravações está em caracteres tradicionais (por exemplo, LeviHighway no Tatoeba) recebem um ⚠ e vêm **desativados**. Dá para reativá-los em *Configurações → Vozes*.
 

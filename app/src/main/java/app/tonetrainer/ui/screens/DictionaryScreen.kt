@@ -61,7 +61,7 @@ fun DictionaryScreen(onBack: () -> Unit) {
         results = withContext(Dispatchers.IO) { app.content.search(query) }
     }
     LaunchedEffect(tab, keys) {
-        if (tab == 1) mine = withContext(Dispatchers.IO) { app.user.allCards().map { Word(it.simp, it.simp, it.pinyin, it.defs, it.hsk) } }
+        if (tab == 1) mine = withContext(Dispatchers.IO) { app.user.allCards().map { Word(it.simp, it.simp, it.pinyin, it.defs, app.content.hskOf(it.simp)) } }
     }
     fun toggle(w: Word) {
         if (w.key in keys) app.user.removeCard(w.simp, w.pinyin) else app.user.addCard(w)
@@ -104,16 +104,16 @@ fun DictionaryScreen(onBack: () -> Unit) {
             text = {
                 Column {
                     Text("Adiciona todas as palavras do nível escolhido. As novas entram aos poucos (limite diário nas configurações).")
-                    for (lv in 1..6) TextButton(onClick = {
+                    for (lv in 1..app.prefs.maxHskLevel) TextButton(onClick = {
                         bulk = false
                         scope.launch {
                             val n = withContext(Dispatchers.IO) {
                                 app.user.addCards(app.content.hskWords(lv).filter { it.hsk == lv }.distinctBy { it.key })
                             }
-                            info = "$n palavras do HSK $lv adicionadas."
+                            info = "$n palavras do ${app.prefs.hskName(lv)} adicionadas."
                             keys = app.user.cardKeys()
                         }
-                    }) { Text("HSK $lv") }
+                    }) { Text(app.prefs.hskName(lv) ?: "HSK $lv") }
                 }
             },
         )

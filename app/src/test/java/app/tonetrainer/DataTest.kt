@@ -128,4 +128,25 @@ class DataTest {
         }
         app.prefs.hskLevel = 1
     }
+
+    @Test fun hskVersions() {
+        val prefs = app.prefs
+        prefs.hskVersion = 2; prefs.hskLevel = 1
+        val v2 = app.content.hskWords(1).distinctBy { it.simp }.size
+        assertEquals(6, prefs.maxHskLevel)
+        prefs.hskVersion = 3
+        assertEquals(7, prefs.maxHskLevel)
+        val v3 = app.content.hskWords(1).distinctBy { it.simp }.size
+        assertTrue("HSK 2.0 level 1: $v2, HSK 3.0 level 1: $v3", v2 in 140..160 && v3 in 480..700)
+        assertEquals(1, app.content.hskOf("回答")) // HSK 2.0: level 2, HSK 3.0: level 1
+        assertEquals("HSK 7–9", prefs.hskName(7))
+        assertTrue(app.content.sentences(1).size > 300)
+        assertTrue(app.generator.wordItems(10).size == 10)
+        prefs.hskLevel = 7
+        prefs.hskVersion = 2
+        assertEquals(6, prefs.hskLevel) // clamped back into the HSK 2.0 range
+        assertEquals(null, prefs.hskName(7))
+        assertEquals(2, app.content.hskOf("回答"))
+        prefs.hskLevel = 1
+    }
 }

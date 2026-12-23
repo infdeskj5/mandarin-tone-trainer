@@ -19,9 +19,26 @@ class Prefs(context: Context) {
     private fun changed() { version++ }
     fun audioChanged() { audioVersion++; version++ }
 
+    /** 2 = HSK 2.0 (levels 1–6), 3 = HSK 3.0 (levels 1–6 and the 7–9 band, stored as 7). */
+    var hskVersion: Int
+        get() = sp.getInt("hskver", 2)
+        set(v) { sp.edit().putInt("hskver", if (v == 3) 3 else 2).apply(); changed() }
+
+    val maxHskLevel: Int get() = if (hskVersion == 3) 7 else 6
+
     var hskLevel: Int
-        get() = sp.getInt("hsk", 1)
-        set(v) { sp.edit().putInt("hsk", v.coerceIn(1, 6)).apply(); changed() }
+        get() = sp.getInt("hsk", 1).coerceIn(1, maxHskLevel)
+        set(v) { sp.edit().putInt("hsk", v.coerceIn(1, maxHskLevel)).apply(); changed() }
+
+    /** "HSK 4", "HSK 7–9" (3.0) or null when [level] is outside the selected HSK version. */
+    fun hskName(level: Int): String? = when {
+        level in 1..6 -> "HSK $level"
+        level == 7 && hskVersion == 3 -> "HSK 7–9"
+        else -> null
+    }
+
+    /** Short name of the level range in use, e.g. "HSK 2.0 · 1–3". */
+    val hskRange: String get() = "HSK ${if (hskVersion == 3) "3.0" else "2.0"} · 1–" + if (hskLevel == 7) "7–9" else "$hskLevel"
 
     var sessionLength: Int
         get() = sp.getInt("session", 15)
@@ -71,6 +88,13 @@ class Prefs(context: Context) {
         set(v) { sp.edit().putInt("theme", v).apply(); changed() }
 
     fun speakerEnabled(s: Speaker): Boolean = sp.getBoolean("spk:${s.kind}:${s.name}", !s.flagged)
+    /** Sets many speakers at once with a single write and a single index rebuild. */
+    fun setSpeakersEnabled(list: List<Speaker>, on: (Speaker) -> Boolean) {
+        val e = sp.edit()
+        for (s in list) e.putBoolean("spk:${s.kind}:${s.name}", on(s))
+        e.apply(); audioChanged()
+    }
+
     fun setSpeakerEnabled(s: Speaker, on: Boolean) { sp.edit().putBoolean("spk:${s.kind}:${s.name}", on).apply(); audioChanged() }
 
     fun tipSeen(id: String) = sp.getBoolean("tip:$id", false)

@@ -65,10 +65,11 @@ fun AppBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable () 
 
 @Composable
 fun HskBadge(level: Int, modifier: Modifier = Modifier) {
-    val (bg, fg) = if (level in 1..6) MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+    val name = App.instance.prefs.hskName(level)
+    val (bg, fg) = if (name != null) MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
     else MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     Text(
-        if (level in 1..6) "HSK $level" else "fora do HSK",
+        name ?: "fora do HSK",
         modifier = modifier.clip(RoundedCornerShape(6.dp)).background(bg).padding(horizontal = 6.dp, vertical = 2.dp),
         color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
     )

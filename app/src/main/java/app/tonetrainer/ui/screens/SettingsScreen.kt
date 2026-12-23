@@ -103,12 +103,24 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     Scaffold(topBar = { AppBar("Configurações", onBack) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Labeled("Nível HSK 2.0 (palavras e frases até este nível)") {
+            Labeled("Versão do HSK") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (lv in 1..6) FilterChip(selected = prefs.hskLevel == lv, onClick = { prefs.hskLevel = lv }, label = { Text("HSK $lv") })
+                    FilterChip(selected = prefs.hskVersion == 2, onClick = { prefs.hskVersion = 2 }, label = { Text("HSK 2.0 (6 níveis)") })
+                    FilterChip(selected = prefs.hskVersion == 3, onClick = { prefs.hskVersion = 3 }, label = { Text("HSK 3.0 (1–6 e 7–9)") })
+                }
+                Text(
+                    if (prefs.hskVersion == 3) "HSK 3.0 (2021): cerca de 11 mil palavras em 6 níveis mais a faixa 7–9. As gravações de Yue Tan cobrem a lista do HSK 2.0; " +
+                        "palavras novas do 3.0 só têm áudio se estiverem na sua base importada ou forem homófonas de uma palavra gravada."
+                    else "HSK 2.0: 5 mil palavras em 6 níveis, a lista usada na maioria dos livros e baralhos.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Labeled("Nível (palavras e frases até este nível)") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (lv in 1..prefs.maxHskLevel) FilterChip(selected = prefs.hskLevel == lv, onClick = { prefs.hskLevel = lv }, label = { Text(prefs.hskName(lv) ?: "HSK $lv") })
                 }
                 val n = counts.filterKeys { it <= prefs.hskLevel }.values.sum()
-                Text("$n frases com áudio nativo disponíveis até o HSK ${prefs.hskLevel} (antes de filtrar as vozes).", style = MaterialTheme.typography.bodySmall)
+                Text("$n frases com áudio nativo disponíveis até o ${prefs.hskName(prefs.hskLevel)} (antes de filtrar as vozes).", style = MaterialTheme.typography.bodySmall)
             }
             Labeled("Itens por sessão") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -154,15 +166,27 @@ fun SettingsScreen(onBack: () -> Unit) {
                     "(maioria das gravações em caracteres tradicionais) vêm desativadas.",
                 style = MaterialTheme.typography.bodySmall,
             )
-            val groups = listOf("syllable" to "Sílabas", "word" to "Palavras", "imported" to "Importadas (android.db)", "sentence" to "Frases (Tatoeba)")
+            // Imported speakers can number in the thousands: show a summary, never one row per speaker.
+            val imported = speakers.filter { it.kind == "imported" }
+            if (imported.isNotEmpty()) {
+                Text("Importadas (android.db)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                val flagged = imported.count { it.flagged }
+                val on = imported.count { prefs.speakerEnabled(it) }
+                Text(
+                    "${imported.size} vozes, ${imported.sumOf { it.items }} gravações. $on ativas" +
+                        (if (flagged > 0) "; $flagged com maioria de formas tradicionais (provável Taiwan/HK) ficam desativadas no padrão." else "."),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(Modifier.padding(top = 4.dp)) {
+                    OutlinedButton(onClick = { prefs.setSpeakersEnabled(imported) { !it.flagged } }) { Text("Padrão") }
+                    OutlinedButton(onClick = { prefs.setSpeakersEnabled(imported) { true } }, Modifier.padding(start = 8.dp)) { Text("Ativar todas") }
+                }
+            }
+            val groups = listOf("syllable" to "Sílabas", "word" to "Palavras", "sentence" to "Frases (Tatoeba)")
             for ((kind, title) in groups) {
                 val list = speakers.filter { it.kind == kind }
                 if (list.isEmpty()) continue
                 Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
-                if (kind == "imported" && list.size > 3) Row {
-                    OutlinedButton(onClick = { list.forEach { prefs.setSpeakerEnabled(it, true) } }) { Text("Todas") }
-                    OutlinedButton(onClick = { list.forEach { prefs.setSpeakerEnabled(it, !it.flagged) } }, Modifier.padding(start = 8.dp)) { Text("Padrão") }
-                }
                 for (s in list) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f)) {

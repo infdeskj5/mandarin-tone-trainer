@@ -84,4 +84,15 @@ class UiTest {
         rule.waitForIdle()
         rule.onNodeWithText("Qual pronúncia você ouviu?").assertExists()
     }
+
+    @Test fun settingsHskVersion() {
+        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Configurações"))[0].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("HSK 3.0 (1–6 e 7–9)").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("HSK 7–9").performScrollTo().assertExists()
+        rule.onNodeWithText("HSK 2.0 (6 níveis)").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithText("HSK 7–9").fetchSemanticsNodes().let { assert(it.isEmpty()) }
+    }
 }

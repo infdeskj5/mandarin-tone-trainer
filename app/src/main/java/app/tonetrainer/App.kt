@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 class App : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val prefs by lazy { Prefs(this) }
-    val content by lazy { ContentDb(this) }
+    val content by lazy { ContentDb(this) { prefs.hskVersion } }
     val native by lazy { NativeAudioDb(this) }
     val user by lazy { UserDb(this) }
     val audioIndex by lazy { AudioIndex(content, native, prefs) }
