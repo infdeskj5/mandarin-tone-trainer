@@ -33,6 +33,7 @@ Antes de cada sessão aparecem **dicas de escuta**: contornos, meio 3º tom, 2º
 |---|---|---|
 | [Audio-CMN](https://github.com/hugolpz/audio-cmn) — Chen Wang | 1.660 sílabas, 4 tons (CC BY-SA) | incluídas no APK (offline) |
 | Audio-CMN — Yue Tan | 8.134 palavras do HSK com leitura única (CC BY-SA) | baixadas sob demanda e guardadas em cache |
+| [Lingua Libre](https://lingualibre.org) (Wikimedia Commons) | 3.093 palavras de 16 falantes (principais: Fake estate, CanonNi, Jouketou, Luilui6666, 雲角), filtradas como o android.db: simplificado, leitura única | MP3 tocado a partir do Commons e guardado em cache |
 | [Tatoeba](https://tatoeba.org) | 4.401 frases com áudio e tradução, classificadas por HSK 2.0 e 3.0 | áudio tocado a partir do tatoeba.org |
 | Seu `android.db` | gravações do Forvo etc. (Local Audio Server do Anki) | importado e filtrado no aparelho |
 

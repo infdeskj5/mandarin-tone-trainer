@@ -22,8 +22,12 @@ class AudioIndex(private val content: ContentDb, private val native: NativeAudio
         speakers = sp
         val enabled = sp.filter { prefs.speakerEnabled(it) }.map { it.kind to it.name }.toSet()
         val m = HashMap<String, MutableList<AudioRef>>()
-        if (("word" to "Yue Tan") in enabled && prefs.allowOnline) {
-            for (wa in content.wordAudio) m.getOrPut(wa.pinyin) { ArrayList(2) }.add(AudioRef.Remote(wa.url, wa.speaker))
+        // Streamed word recordings: Yue Tan (audio-cmn) and the Lingua Libre speakers
+        if (prefs.allowOnline) {
+            for (wa in content.wordAudio) {
+                if (("word" to wa.speaker) !in enabled) continue
+                m.getOrPut(wa.pinyin) { ArrayList(2) }.add(AudioRef.Remote(wa.url, wa.speaker, wa.simp))
+            }
         }
         if (("syllable" to "Chen Wang") in enabled) {
             for ((py, asset) in content.syllableAssets) m.getOrPut(py) { ArrayList(2) }.add(AudioRef.Asset(asset, "Chen Wang"))

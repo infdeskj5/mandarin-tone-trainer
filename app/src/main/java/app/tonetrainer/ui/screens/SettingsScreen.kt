@@ -109,7 +109,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     FilterChip(selected = prefs.hskVersion == 3, onClick = { prefs.hskVersion = 3 }, label = { Text("HSK 3.0 (1–6 e 7–9)") })
                 }
                 Text(
-                    if (prefs.hskVersion == 3) "HSK 3.0 (2021): cerca de 11 mil palavras em 6 níveis mais a faixa 7–9. As gravações de Yue Tan cobrem a lista do HSK 2.0; " +
+                    if (prefs.hskVersion == 3) "HSK 3.0 (2021): cerca de 11 mil palavras em 6 níveis mais a faixa 7–9. As gravações de Yue Tan cobrem a lista do HSK 2.0 e as do Lingua Libre, parte dela; " +
                         "palavras novas do 3.0 só têm áudio se estiverem na sua base importada ou forem homófonas de uma palavra gravada."
                     else "HSK 2.0: 5 mil palavras em 6 níveis, a lista usada na maioria dos livros e baralhos.",
                     style = MaterialTheme.typography.bodySmall,
@@ -157,7 +157,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Toggle("Cores dos tons (1 vermelho, 2 verde, 3 azul, 4 roxo)", prefs.toneColors) { prefs.toneColors = it }
             Toggle("Aceitar o tom cheio quando o neutro é opcional (书记 shūji ou shūjì)", prefs.optionalNeutral) { prefs.optionalNeutral = it }
             Toggle("Mostrar a sílaba (sem tom) na revisão espaçada", prefs.showBaseInSrs) { prefs.showBaseInSrs = it }
-            Toggle("Áudio online (palavras de Yue Tan e frases do Tatoeba; ficam em cache)", prefs.allowOnline) { prefs.allowOnline = it }
+            Toggle("Áudio online (palavras de Yue Tan e do Lingua Libre, frases do Tatoeba; ficam em cache)", prefs.allowOnline) { prefs.allowOnline = it }
 
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
             Text("Vozes", style = MaterialTheme.typography.titleMedium)

@@ -332,7 +332,7 @@ private fun WordFeedback(vm: WordSessionVM, item: WordItem) {
             Text(item.word.shortDefs, style = MaterialTheme.typography.bodyMedium)
             Gap(6)
             vm.audio?.let { a ->
-                val rec = (a as? AudioRef.Clip)?.recordedWord
+                val rec = (a as? AudioRef.Clip)?.recordedWord ?: (a as? AudioRef.Remote)?.recordedWord
                 Text(
                     "Voz: ${a.speaker}" + if (rec != null && rec != item.word.simp) " · gravação de $rec (mesma pronúncia)" else "",
                     style = MaterialTheme.typography.labelSmall,

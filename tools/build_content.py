@@ -5,6 +5,8 @@ from open data sources:
 
   * CC-CEDICT (CC BY-SA 4.0)                   -> dictionary + readings
   * complete-hsk-vocabulary (MIT)              -> HSK 2.0 levels (tags o1..o6) and HSK 3.0 levels (n1..n7, 7 = 7–9)
+  * Lingua Libre / Wikimedia Commons (CC0, CC BY, CC BY-SA per speaker)
+                                               -> native word audio from several speakers
   * hugolpz/audio-cmn (CC BY-SA 4.0)           -> native word audio (Yue Tan) and
                                                   syllable audio (Chen Wang)
   * Tatoeba (sentences CC BY 2.0 FR; audio per contributor) -> native sentences
@@ -20,6 +22,7 @@ import concurrent.futures as cf
 import gzip
 import io
 import json
+import time
 import os
 import re
 import sqlite3
@@ -181,6 +184,98 @@ def load_hsk():
     return level, readings, freq
 
 
+# ---------------------------------------------------------------- Lingua Libre
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+LL_CATEGORY = "Category:Lingua Libre pronunciation-cmn"
+LL_FLAG_RATIO = 0.2   # share of traditional-only words that marks a likely Taiwan/HK speaker
+
+
+def lingua_libre_files():
+    """All files of the Mandarin Lingua Libre category with URL and licence (cached)."""
+    cache = os.path.join(CACHE, "lingualibre-cmn.json")
+    if os.path.exists(cache):
+        return json.load(open(cache, encoding="utf-8"))
+    out, cont = [], {}
+    while True:
+        q = {"action": "query", "generator": "categorymembers", "gcmtitle": LL_CATEGORY, "gcmtype": "file",
+             "gcmlimit": "50", "prop": "imageinfo", "iiprop": "url|extmetadata",
+             "iiextmetadatafilter": "LicenseShortName", "format": "json", **cont}
+        for attempt in range(6):
+            try:
+                req = urllib.request.Request(COMMONS_API + "?" + urllib.parse.urlencode(q), headers=UA)
+                d = json.load(urllib.request.urlopen(req, timeout=60))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 429:
+                    raise
+                time.sleep(10 * (attempt + 1))
+        for pg in d.get("query", {}).get("pages", {}).values():
+            ii = (pg.get("imageinfo") or [{}])[0]
+            lic = ii.get("extmetadata", {}).get("LicenseShortName", {}).get("value", "")
+            out.append({"title": pg["title"], "url": ii.get("url", ""), "license": lic})
+        if "continue" not in d:
+            break
+        cont = {k: v for k, v in d["continue"].items()}
+        time.sleep(1.5)
+    json.dump(out, open(cache, "w", encoding="utf-8"), ensure_ascii=False)
+    return out
+
+
+def add_lingua_libre(c, by_simp, hsk_readings):
+    """Adds unambiguous simplified-Chinese word recordings from Lingua Libre (streamed as MP3)."""
+    files = lingua_libre_files()
+    trad_only = {e["trad"] for es in by_simp.values() for e in es if e["trad"] != e["simp"]} - set(by_simp)
+    per = {}
+    for f in files:
+        # LL-Q9192 (cmn)-<speaker>-<word>.wav ; Q9192 = Mandarin (Q727694 = Taiwanese Mandarin is skipped)
+        m = re.match(r"File:LL-Q9192 \(cmn\)-(.+?)-(.+)\.(wav|ogg|mp3|flac)$", f["title"])
+        if not m or not f["url"]:
+            continue
+        spk, word = m.group(1), m.group(2).strip()
+        st = per.setdefault(spk, {"n": 0, "trad": 0, "rows": [], "lic": {}})
+        st["n"] += 1
+        st["lic"][f["license"]] = st["lic"].get(f["license"], 0) + 1
+        if word in trad_only or any(ch in trad_only for ch in word):
+            st["trad"] += 1
+            continue
+        if not all(HAN.match(ch) for ch in word) or word not in by_simp:
+            continue
+        readings = {" ".join(e["sy"]) for e in by_simp[word] if not e["proper"]} or \
+                   {" ".join(e["sy"]) for e in by_simp[word]}
+        hr = hsk_readings.get(word, set()) & readings
+        if len(readings) == 1:
+            py = next(iter(readings))
+        elif len(hr) == 1:
+            py = next(iter(hr))
+        else:
+            continue
+        if any(e["taiwan"] for e in by_simp[word]):
+            continue
+        # Commons serves an MP3 transcode next to every WAV: ~7x smaller
+        u = f["url"].split("?")[0]
+        head, name = u.rsplit("/", 1)
+        mp3 = head.replace("/wikipedia/commons/", "/wikipedia/commons/transcoded/") + f"/{name}/{name}.mp3" \
+            if not name.lower().endswith(".mp3") else u
+        st["rows"].append((word, py, spk, mp3))
+    total = 0
+    for spk, st in sorted(per.items(), key=lambda x: -x[1]["n"]):
+        if not st["rows"]:
+            continue
+        ratio = st["trad"] / st["n"]
+        flagged = int(ratio >= LL_FLAG_RATIO)
+        lic = max(st["lic"].items(), key=lambda x: x[1])[0] or "licença livre (Lingua Libre)"
+        c.executemany("INSERT INTO word_audio(simp,pinyin,speaker,url) VALUES (?,?,?,?)", st["rows"])
+        note = "Lingua Libre (Wikimedia Commons) — palavras" + \
+            (" — muitas formas tradicionais (provável Taiwan/HK)" if flagged else "")
+        c.execute("INSERT INTO speakers VALUES (?,?,?,?,?,?,?)",
+                  (spk, "word", len(st["rows"]), ratio, flagged, lic, note))
+        total += len(st["rows"])
+        log(f"  Lingua Libre {spk}: {len(st['rows'])} of {st['n']} files, traditional {ratio:.0%}, {lic}"
+            + (" [flagged]" if flagged else ""))
+    log("Lingua Libre word audio:", total)
+    return total
+
+
 # ---------------------------------------------------------------- audio-cmn
 def audio_cmn_tree(folder):
     cache = os.path.join(CACHE, f"audio-cmn-{folder}.json")
@@ -334,6 +429,7 @@ def main():
         c.execute("INSERT INTO word_audio(simp,pinyin,speaker,url) VALUES (?,?,?,?)",
                   (word, py, "Yue Tan", url))
         wa += 1
+    wa_ll = add_lingua_libre(c, by_simp, hsk_readings)
     c.execute("CREATE INDEX wa_py ON word_audio(pinyin)")
     c.execute("CREATE INDEX wa_simp ON word_audio(simp)")
     log("word audio:", wa)

@@ -90,8 +90,17 @@ class DataTest {
     /** Audio-CMN keeps the HSK word recordings in 64k/hsk/ (a wrong path gave HTTP 404 in v0.1.1). */
     @Test fun wordAudioUrls() {
         val wa = app.content.wordAudio
-        assertTrue(wa.size > 8000)
-        assertTrue(wa.all { it.url.startsWith("https://raw.githubusercontent.com/hugolpz/audio-cmn/master/64k/hsk/cmn-") && it.url.endsWith(".mp3") })
+        val (yue, others) = wa.partition { it.speaker == "Yue Tan" }
+        assertTrue(yue.size > 8000)
+        assertTrue(yue.all { it.url.startsWith("https://raw.githubusercontent.com/hugolpz/audio-cmn/master/64k/hsk/cmn-") && it.url.endsWith(".mp3") })
+        // Lingua Libre: MP3 transcodes on Wikimedia Commons, several speakers
+        assertTrue(others.size > 2500)
+        assertTrue(others.all { it.url.startsWith("https://upload.wikimedia.org/wikipedia/commons/transcoded/") && it.url.endsWith(".wav.mp3") })
+        assertTrue(others.map { it.speaker }.distinct().size >= 5)
+        // the audio index offers them, with the recorded word, for every word with an identical pronunciation
+        val ll = others.first { it.speaker == "Fake estate" }
+        val refs = app.audioIndex.forPinyin(ll.pinyin)
+        assertTrue(refs.any { it is AudioRef.Remote && it.speaker == "Fake estate" && it.recordedWord != null })
     }
 
     @Test fun optionalNeutral() {

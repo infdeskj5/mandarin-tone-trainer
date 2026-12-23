@@ -25,6 +25,8 @@ fun AboutScreen(onBack: () -> Unit) {
                 "Áudio",
                 "• Audio-CMN (CC BY-SA 4.0, 2015), Chen Wang, Hugo Pierre Lopez — sílabas (incluídas no app).\n" +
                     "• Audio-CMN (CC BY-SA 4.0, 2015), Yue Tan, Nicolas Vion, Hugo Pierre Lopez — palavras HSK (baixadas sob demanda de github.com/hugolpz/audio-cmn).\n" +
+                    "• Lingua Libre / Wikimedia Commons — palavras gravadas por Fake estate, CanonNi, Jouketou, Luilui6666, 雲角 e outros " +
+                    "(CC BY-SA 4.0, CC BY 4.0 ou CC0, conforme o falante; tocadas a partir de commons.wikimedia.org).\n" +
                     "• Tatoeba (tatoeba.org) — frases gravadas por fucongcong, LeviHighway, GlossaMatik, zhoucantd e outros. " +
                     "A licença de cada gravação é escolhida pelo autor (exibida no exercício); gravações sem licença livre são apenas reproduzidas a partir do tatoeba.org, nunca redistribuídas.\n" +
                     "• Suas gravações importadas (android.db) ficam só no seu aparelho.",

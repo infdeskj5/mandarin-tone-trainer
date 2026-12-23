@@ -25,7 +25,7 @@ sealed class AudioRef {
     /** Bundled syllable recording (assets/syllables). */
     data class Asset(val path: String, override val speaker: String) : AudioRef() { override val key get() = "a:$path" }
     /** Streamed once, then cached on disk. */
-    data class Remote(val url: String, override val speaker: String) : AudioRef() { override val key get() = "u:$url" }
+    data class Remote(val url: String, override val speaker: String, val recordedWord: String? = null) : AudioRef() { override val key get() = "u:$url" }
     /** Clip from the user's imported native database. */
     data class Clip(val id: Long, override val speaker: String, val recordedWord: String) : AudioRef() { override val key get() = "c:$id" }
     /** Several references played one after another (e.g. separate syllables). */
