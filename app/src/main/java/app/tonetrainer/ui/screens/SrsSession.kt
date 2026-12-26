@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.tonetrainer.audio.VoiceCycle
+import app.tonetrainer.audio.playVoice
+import app.tonetrainer.ui.components.VoiceControls
 import app.tonetrainer.App
 import app.tonetrainer.audio.AudioRef
 import app.tonetrainer.data.Card
@@ -62,7 +65,7 @@ class SrsVM : ViewModel() {
     /** 0 = answering, 1 = second try after listening, 2 = revealed */
     var phase by mutableStateOf(0)
     var firstTryOk by mutableStateOf(false)
-    var audio by mutableStateOf<List<AudioRef>>(emptyList())
+    var voices by mutableStateOf<VoiceCycle?>(null)
     var fallbackAudio by mutableStateOf<AudioRef?>(null)
     var shownAt = 0L
     var nextIntervals by mutableStateOf<Map<Int, String>>(emptyMap())
@@ -81,8 +84,9 @@ class SrsVM : ViewModel() {
         val c = s.current ?: return
         answers.clear(); repeat(c.syls.size) { answers.add(null) }
         phase = 0; firstTryOk = false
-        audio = app.audioIndex.forPinyin(c.pinyin)
-        fallbackAudio = if (audio.isEmpty()) app.audioIndex.syllableSequence(c.pinyin) else null
+        val refs = app.audioIndex.forPinyin(c.pinyin)
+        fallbackAudio = if (refs.isEmpty()) app.audioIndex.syllableSequence(c.pinyin) else null
+        voices = VoiceCycle(refs.ifEmpty { listOfNotNull(fallbackAudio) }, c.simp)
         shownAt = System.currentTimeMillis()
         nextIntervals = listOf(Fsrs.AGAIN, Fsrs.HARD, Fsrs.GOOD, Fsrs.EASY).associateWith { g ->
             val ns = Fsrs.review(c.state, g)
@@ -119,9 +123,13 @@ class SrsVM : ViewModel() {
     fun dontKnow() { firstTryOk = false; phase = 1; play() }
 
     fun play() {
-        val ref = audio.randomOrNull() ?: fallbackAudio ?: return
-        viewModelScope.launch { playing = true; runCatching { app.player.play(ref) }; playing = false }
+        val cycle = voices ?: return
+        viewModelScope.launch { playing = true; app.player.playVoice(cycle); playing = false }
     }
+
+    fun otherVoice() { if (voices?.next() != null) play() }
+
+    fun pickVoice(ref: AudioRef) { voices?.choose(ref); play() }
 
     fun grade(g: Int) {
         val c = s.current ?: return
@@ -164,8 +172,9 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                     1 -> {
                         Text("Ouça e tente distinguir os tons.", color = WrongRed)
                         TextButton(onClick = { vm.play() }) {
-                            Text(if (vm.audio.isNotEmpty()) "▶ Ouvir (${vm.audio.size} gravações)" else if (vm.fallbackAudio != null) "▶ Ouvir sílabas isoladas" else "Sem áudio para esta palavra")
+                            Text(if (vm.fallbackAudio == null && vm.voices?.all?.isNotEmpty() == true) "▶ Ouvir" else if (vm.fallbackAudio != null) "▶ Ouvir sílabas isoladas" else "Sem áudio para esta palavra")
                         }
+                        VoiceControls(vm.voices, c.simp, vm.playing, vm::otherVoice, vm::pickVoice)
                     }
                 }
                 val acc = vm.acceptable()
@@ -193,6 +202,7 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                         Grading.neutralNote(c.simp, c.syls)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
                     TextButton(onClick = { vm.play() }) { Text("▶ Ouvir") }
+                    VoiceControls(vm.voices, c.simp, vm.playing, vm::otherVoice, vm::pickVoice)
                     val sug = vm.suggested()
                     Text("Como foi? (sugestão destacada)", style = MaterialTheme.typography.labelMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {

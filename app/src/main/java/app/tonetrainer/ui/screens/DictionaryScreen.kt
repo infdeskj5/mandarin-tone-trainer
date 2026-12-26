@@ -9,7 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +38,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.tonetrainer.App
+import app.tonetrainer.audio.VoiceCycle
+import app.tonetrainer.audio.playVoice
+import app.tonetrainer.ui.components.VoiceSheet
 import app.tonetrainer.data.Word
 import app.tonetrainer.ui.components.AppBar
 import app.tonetrainer.ui.components.HskBadge
@@ -67,9 +75,20 @@ fun DictionaryScreen(onBack: () -> Unit) {
         if (w.key in keys) app.user.removeCard(w.simp, w.pinyin) else app.user.addCard(w)
         keys = app.user.cardKeys()
     }
+    // One cycle per word: each tap on ▶ plays the next voice not yet heard.
+    val cycles = remember { HashMap<String, VoiceCycle>() }
+    var playing by remember { mutableStateOf(false) }
+    var sheetFor by remember { mutableStateOf<Word?>(null) }
+    fun cycleOf(w: Word) = cycles.getOrPut(w.key) {
+        VoiceCycle(app.audioIndex.forPinyin(w.pinyin).ifEmpty { listOfNotNull(app.audioIndex.syllableSequence(w.pinyin)) }, w.simp)
+    }
+    fun playCurrent(cycle: VoiceCycle) {
+        scope.launch { playing = true; app.player.playVoice(cycle); playing = false }
+    }
     fun play(w: Word) {
-        val ref = app.audioIndex.forPinyin(w.pinyin).randomOrNull() ?: app.audioIndex.syllableSequence(w.pinyin) ?: return
-        scope.launch { runCatching { app.player.play(ref) } }
+        val cycle = cycleOf(w)
+        if (cycle.current?.let(cycle::heard) == true) cycle.next()
+        playCurrent(cycle)
     }
 
     Scaffold(topBar = { AppBar("Dicionário", onBack) }) { pad ->
@@ -89,12 +108,16 @@ fun DictionaryScreen(onBack: () -> Unit) {
                     OutlinedButton(onClick = { bulk = true }) { Text("Adicionar um nível HSK inteiro") }
                 }
                 info?.let { Text(it, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall) }
-                WordList(results, keys, ::toggle, ::play)
+                WordList(results, keys, ::toggle, ::play) { sheetFor = it }
             } else {
                 if (mine.isEmpty()) Text("Nenhuma palavra ainda. Busque e toque em “+”.", Modifier.padding(16.dp))
-                WordList(mine, keys, ::toggle, ::play)
+                WordList(mine, keys, ::toggle, ::play) { sheetFor = it }
             }
         }
+    }
+    sheetFor?.let { w ->
+        val cycle = cycleOf(w)
+        VoiceSheet(cycle, w.simp, playing, onPick = { cycle.choose(it); playCurrent(cycle) }) { sheetFor = null }
     }
     if (bulk) {
         AlertDialog(
@@ -121,7 +144,7 @@ fun DictionaryScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun WordList(words: List<Word>, keys: Set<String>, toggle: (Word) -> Unit, play: (Word) -> Unit) {
+private fun WordList(words: List<Word>, keys: Set<String>, toggle: (Word) -> Unit, play: (Word) -> Unit, showVoices: (Word) -> Unit) {
     val app = App.instance
     LazyColumn(Modifier.fillMaxSize()) {
         items(words, key = { it.key }) { w ->
@@ -138,6 +161,10 @@ private fun WordList(words: List<Word>, keys: Set<String>, toggle: (Word) -> Uni
                 }
                 val hasAudio = remember(w.key) { app.audioIndex.has(w.pinyin) || app.audioIndex.syllableSequence(w.pinyin) != null }
                 SmallPlay(onClick = { play(w) }, enabled = hasAudio)
+                IconButton(
+                    onClick = { showVoices(w) }, enabled = hasAudio,
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                ) { Icon(Icons.AutoMirrored.Filled.List, "Vozes") }
                 TextButton(onClick = { toggle(w) }) { Text(if (w.key in keys) "✓" else "+", fontSize = 22.sp) }
             }
             HorizontalDivider()

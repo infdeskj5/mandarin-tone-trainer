@@ -59,4 +59,22 @@ class AudioIndex(private val content: ContentDb, private val native: NativeAudio
         content.syllableAssets["$base$tone"]?.let { AudioRef.Asset(it, "Chen Wang") }
 
     val pinyinKeys: Set<String> get() { ensure(); return byPinyin.keys }
+
+    /** Where a recording comes from and its license, for the list of voices. */
+    fun origin(ref: AudioRef): String {
+        val kind = when (ref) {
+            is AudioRef.Remote -> "word"
+            is AudioRef.Asset -> "syllable"
+            is AudioRef.Clip -> "imported"
+            is AudioRef.Seq -> return "Sílabas gravadas uma a uma (audio-cmn, Chen Wang), sem a melodia natural da palavra"
+        }
+        ensure()
+        val s = speakers.firstOrNull { it.kind == kind && it.name == ref.speaker }
+            ?: return if (kind == "imported") "Banco de áudio importado" else ""
+        return when (kind) {
+            "imported" -> "Banco de áudio importado · ${s.license}"
+            // "audio-cmn (Yue Tan, Nicolas Vion, Hugo Lopez) — palavras HSK" → "audio-cmn"
+            else -> "${s.note.substringBefore(" — ").let { if (it.startsWith("audio-cmn")) "audio-cmn" else it }} · ${s.license}"
+        }
+    }
 }

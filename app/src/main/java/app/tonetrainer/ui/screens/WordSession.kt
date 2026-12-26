@@ -46,6 +46,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.tonetrainer.App
 import app.tonetrainer.audio.AudioRef
+import app.tonetrainer.audio.VoiceCycle
+import app.tonetrainer.audio.playVoice
 import app.tonetrainer.data.Pinyin
 import app.tonetrainer.data.Sandhi
 import app.tonetrainer.data.Syl
@@ -60,6 +62,7 @@ import app.tonetrainer.ui.components.Gap
 import app.tonetrainer.ui.components.HskBadge
 import app.tonetrainer.ui.components.Mark
 import app.tonetrainer.ui.components.ToneColumn
+import app.tonetrainer.ui.components.VoiceControls
 import app.tonetrainer.ui.components.hanziText
 import app.tonetrainer.ui.components.pinyinText
 import app.tonetrainer.ui.components.syllableLabels
@@ -114,7 +117,8 @@ fun <T : Any> ColumnScope.SessionGate(s: SessionState<T>, onDone: (Int, Int) -> 
 class WordSessionVM(val mode: Mode) : ViewModel() {
     private val app = App.instance
     val s = SessionState<WordItem>()
-    var audio by mutableStateOf<AudioRef?>(null)
+    var voices by mutableStateOf<VoiceCycle?>(null)
+    val audio: AudioRef? get() = voices?.current
     var answers = mutableStateListOf<Int?>()
     var typed = mutableStateListOf<Syl>()
     var typing by mutableStateOf("")
@@ -141,42 +145,37 @@ class WordSessionVM(val mode: Mode) : ViewModel() {
         answers.clear(); repeat(item.syls.size) { answers.add(null) }
         typed.clear(); typing = ""; checked = false; results.clear(); message = null
         addedToSrs = "${item.word.simp}|${item.word.pinyin}" in app.user.cardKeys()
-        // High-variability training: prefer a different voice from the previous item
-        val pool = item.audio.filter { it.speaker != lastSpeaker }.ifEmpty { item.audio }
-        audio = app.generator.pick(pool)
+        // High-variability training: start with a different voice from the previous item
+        voices = VoiceCycle(item.audio, item.word.simp, lastSpeaker)
         lastSpeaker = audio?.speaker
         // prefetch the next item
         s.queue.getOrNull(s.index + 1)?.audio?.firstOrNull()?.let { r -> viewModelScope.launch { runCatching { app.player.fetch(r) } } }
         if (app.prefs.autoPlay) play()
     }
 
-    fun play(ref: AudioRef? = audio) {
-        ref ?: return
+    fun play() {
+        val cycle = voices ?: return
         viewModelScope.launch {
             playing = true
-            try {
-                app.player.play(ref)
-                message = null
-            } catch (e: Exception) {
-                // Try the other recordings of this word before giving up (e.g. offline: bundled syllables).
-                val fallback = s.current?.audio.orEmpty().filter { it.key != ref.key }
-                var ok = false
-                for (alt in fallback) {
-                    try { app.player.play(alt); audio = alt; lastSpeaker = alt.speaker; ok = true; break } catch (_: Exception) {}
-                }
-                message = if (ok) null else "Não foi possível tocar o áudio (${e.message}). Verifique a conexão ou ative outras vozes."
-            }
+            val ok = app.player.playVoice(cycle)
+            if (ok) lastSpeaker = audio?.speaker
+            message = if (ok) null else "Não foi possível tocar o áudio. Verifique a conexão ou ative outras vozes."
             playing = false
         }
     }
 
-    fun otherVoice() {
-        val item = s.current ?: return
-        val others = item.audio.filter { it.key != audio?.key }
-        if (others.isEmpty()) return
-        audio = app.generator.pick(others)
-        play()
+    /** Plays a reference outside the cycle, such as the learner's own answer. */
+    private fun play(ref: AudioRef) {
+        viewModelScope.launch {
+            playing = true
+            message = runCatching { app.player.play(ref) }.exceptionOrNull()?.let { "Não foi possível tocar o áudio (${it.message})." }
+            playing = false
+        }
     }
+
+    fun otherVoice() { if (voices?.next() != null) play() }
+
+    fun pickVoice(ref: AudioRef) { voices?.choose(ref); play() }
 
     fun select(col: Int, tone: Int) { if (!checked) answers[col] = tone }
 
@@ -249,7 +248,7 @@ fun WordSessionScreen(mode: Mode, onBack: () -> Unit, onDone: (Int, Int) -> Unit
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
                 }
-                if (item.audio.size > 1) TextButton(onClick = { vm.otherVoice() }) { Text("Outra voz (${item.audio.map { it.speaker }.distinct().size} vozes)") }
+                VoiceControls(vm.voices, item.word.simp, vm.playing, vm::otherVoice, vm::pickVoice)
                 Text("${item.syls.size} sílaba" + if (item.syls.size > 1) "s" else "", style = MaterialTheme.typography.labelLarge)
                 Gap(12)
 

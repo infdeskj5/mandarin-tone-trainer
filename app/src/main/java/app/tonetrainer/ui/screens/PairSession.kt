@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.tonetrainer.audio.VoiceCycle
+import app.tonetrainer.audio.playVoice
+import app.tonetrainer.ui.components.VoiceControls
 import app.tonetrainer.App
 import app.tonetrainer.audio.AudioRef
 import app.tonetrainer.data.Syl
@@ -56,7 +59,9 @@ class PairVM : ViewModel() {
     val s = SessionState<PairItem>()
     var category by mutableStateOf<PairCategory?>(null)
     var chosen by mutableStateOf<Syl?>(null)
-    var audio by mutableStateOf<AudioRef?>(null)
+    var voices by mutableStateOf<VoiceCycle?>(null)
+    val audio: AudioRef? get() = voices?.current
+    private var lastSpeaker: String? = null
     var playing by mutableStateOf(false)
 
     fun start(cat: PairCategory) {
@@ -73,14 +78,23 @@ class PairVM : ViewModel() {
     private fun prepare() {
         val it = s.current ?: return
         chosen = null
-        audio = voices(it.target).randomOrNull()
+        voices = VoiceCycle(voices(it.target), avoidSpeaker = lastSpeaker)
+        lastSpeaker = audio?.speaker
         if (app.prefs.autoPlay) play()
     }
 
-    fun play(ref: AudioRef? = audio) {
-        ref ?: return
+    fun play() {
+        val cycle = voices ?: return
+        viewModelScope.launch { playing = true; if (app.player.playVoice(cycle)) lastSpeaker = audio?.speaker; playing = false }
+    }
+
+    private fun play(ref: AudioRef) {
         viewModelScope.launch { playing = true; runCatching { app.player.play(ref) }; playing = false }
     }
+
+    fun otherVoice() { if (voices?.next() != null) play() }
+
+    fun pickVoice(ref: AudioRef) { voices?.choose(ref); play() }
 
     fun playSyl(syl: Syl) { voices(syl).firstOrNull { it is AudioRef.Asset }?.let { play(it) } ?: voices(syl).firstOrNull()?.let { play(it) } }
 
@@ -114,6 +128,7 @@ fun PairSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                 Gap(16)
                 BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
                 vm.audio?.let { Text("Voz: ${it.speaker}", style = MaterialTheme.typography.labelSmall) }
+                VoiceControls(vm.voices, item.target.marked, vm.playing, vm::otherVoice, vm::pickVoice)
                 Gap(16)
                 Text("Qual sílaba você ouviu?", style = MaterialTheme.typography.titleMedium)
                 Gap(8)

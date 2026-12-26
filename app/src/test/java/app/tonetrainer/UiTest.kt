@@ -45,6 +45,15 @@ class UiTest {
         rule.onNodeWithText("Verificar").assertExists()
     }
 
+    @Test fun voiceList() {
+        open("Adivinhe os tons")
+        rule.onNode(androidx.compose.ui.test.hasTestTag("voice-list")).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Vozes de", substring = true).assertExists()
+        assert(rule.onAllNodes(androidx.compose.ui.test.hasTestTag("voice-row")).fetchSemanticsNodes().isNotEmpty())
+        assert(rule.onAllNodesWithText("audio-cmn", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
     @Test fun minimalPairs() {
         rule.onNodeWithText("Sons parecidos").performScrollTo().performClick()
         rule.waitForIdle()

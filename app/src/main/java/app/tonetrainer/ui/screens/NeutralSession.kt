@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,10 +35,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.tonetrainer.App
 import app.tonetrainer.audio.AudioRef
+import app.tonetrainer.audio.VoiceCycle
+import app.tonetrainer.audio.playVoice
 import app.tonetrainer.data.Pinyin
 import app.tonetrainer.data.Syl
 import app.tonetrainer.practice.Mode
 import app.tonetrainer.practice.NeutralItem
+import app.tonetrainer.ui.components.VoiceControls
 import app.tonetrainer.ui.components.AppBar
 import app.tonetrainer.ui.components.FeedbackCard
 import app.tonetrainer.ui.components.SessionHeader
@@ -67,7 +69,8 @@ class NeutralVM : ViewModel() {
     private val app = App.instance
     val s = SessionState<NeutralItem>()
     var chosen by mutableStateOf<Int?>(null)
-    var audio by mutableStateOf<AudioRef?>(null)
+    var voices by mutableStateOf<VoiceCycle?>(null)
+    val audio: AudioRef? get() = voices?.current
     var playing by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
     var addedToSrs by mutableStateOf(false)
@@ -88,33 +91,26 @@ class NeutralVM : ViewModel() {
         val it = s.current ?: return
         chosen = null; message = null
         addedToSrs = "${it.item.word.simp}|${it.item.word.pinyin}" in app.user.cardKeys()
-        val pool = it.item.audio.filter { a -> a.speaker != lastSpeaker }.ifEmpty { it.item.audio }
-        audio = app.generator.pick(pool)
+        voices = VoiceCycle(it.item.audio, it.item.word.simp, lastSpeaker)
         lastSpeaker = audio?.speaker
         s.queue.getOrNull(s.index + 1)?.item?.audio?.firstOrNull()?.let { r -> viewModelScope.launch { runCatching { app.player.fetch(r) } } }
         if (app.prefs.autoPlay) play()
     }
 
-    fun play(ref: AudioRef? = audio) {
-        ref ?: return
+    fun play() {
+        val cycle = voices ?: return
         viewModelScope.launch {
             playing = true
-            try { app.player.play(ref); message = null } catch (e: Exception) {
-                val alt = s.current?.item?.audio.orEmpty().firstOrNull { it.key != ref.key }
-                if (alt != null && runCatching { app.player.play(alt) }.isSuccess) { audio = alt; message = null }
-                else message = "Não foi possível tocar o áudio (${e.message}). Verifique a conexão."
-            }
+            val ok = app.player.playVoice(cycle)
+            if (ok) lastSpeaker = audio?.speaker
+            message = if (ok) null else "Não foi possível tocar o áudio. Verifique a conexão."
             playing = false
         }
     }
 
-    fun otherVoice() {
-        val item = s.current ?: return
-        val others = item.item.audio.filter { it.key != audio?.key }
-        if (others.isEmpty()) return
-        audio = app.generator.pick(others)
-        play()
-    }
+    fun otherVoice() { if (voices?.next() != null) play() }
+
+    fun pickVoice(ref: AudioRef) { voices?.choose(ref); play() }
 
     fun choose(i: Int) {
         val item = s.current ?: return
@@ -142,7 +138,7 @@ fun NeutralSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                 SessionHeader(s.index, s.queue.size, s.correct)
                 Gap(16)
                 BigPlayButton(onClick = { vm.play() }, enabled = !vm.playing)
-                if (item.item.audio.size > 1) TextButton(onClick = { vm.otherVoice() }) { Text("Outra voz") }
+                VoiceControls(vm.voices, item.item.word.simp, vm.playing, vm::otherVoice, vm::pickVoice)
                 Gap(8)
                 Text("Qual pronúncia você ouviu?", style = MaterialTheme.typography.titleMedium)
                 Text("Sílaba neutra: curta, fraca, sem marca de tom.", style = MaterialTheme.typography.bodySmall)
