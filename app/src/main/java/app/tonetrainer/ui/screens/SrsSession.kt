@@ -35,6 +35,7 @@ import app.tonetrainer.App
 import app.tonetrainer.audio.AudioRef
 import app.tonetrainer.data.Card
 import app.tonetrainer.data.Sandhi
+import app.tonetrainer.data.shortDefs
 import app.tonetrainer.practice.Grading
 import app.tonetrainer.practice.Mode
 import app.tonetrainer.srs.Fsrs
@@ -156,7 +157,7 @@ fun SrsSessionScreen(onBack: () -> Unit, onDone: (Int, Int) -> Unit) {
                 HskBadge(androidx.compose.runtime.remember(c.simp, App.instance.prefs.hskVersion) { App.instance.content.hskOf(c.simp) })
                 Text(if (vm.phase == 2) hanziText(c.simp, c.syls) else androidx.compose.ui.text.AnnotatedString(c.simp), fontSize = 56.sp)
                 if (vm.phase == 2) Text(pinyinText(c.syls), fontSize = 24.sp)
-                Text(c.defs.split('/').take(3).joinToString("; "), style = MaterialTheme.typography.bodyMedium)
+                Text(shortDefs(c.defs), style = MaterialTheme.typography.bodyMedium)
                 Gap(12)
                 when (vm.phase) {
                     0 -> Text("Qual é o tom de cada sílaba? Tente lembrar antes de ouvir.", style = MaterialTheme.typography.bodySmall)

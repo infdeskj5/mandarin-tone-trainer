@@ -16,8 +16,11 @@ data class Word(
 ) {
     val syls get() = Pinyin.parse(pinyin)
     val key get() = "$simp|$pinyin"
-    val shortDefs get() = defs.split('/').take(3).joinToString("; ")
+    val shortDefs get() = shortDefs(defs)
 }
+
+/** The first three CC-CEDICT senses, with cross-references made readable. */
+fun shortDefs(defs: String) = defs.split('/').take(3).joinToString("; ") { DefinitionText.format(it) }
 
 data class Token(val word: String? = null, val pinyin: String? = null, val punct: String? = null, val name: Boolean = false)
 
