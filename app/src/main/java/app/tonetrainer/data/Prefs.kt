@@ -82,6 +82,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("optneutral", true)
         set(v) { sp.edit().putBoolean("optneutral", v).apply(); changed() }
 
+    /** Strict neutral tone: only the neutral tone counts where a word has one. Off by default; the inverse of [optionalNeutral]. */
+    var strictNeutral: Boolean
+        get() = !optionalNeutral
+        set(v) { optionalNeutral = !v }
+
     /** 0 = follow the system, 1 = light, 2 = dark. */
     var themeMode: Int
         get() = sp.getInt("theme", 0)

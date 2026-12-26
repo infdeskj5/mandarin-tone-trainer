@@ -41,6 +41,7 @@ import app.tonetrainer.data.NativeAudioDb
 import app.tonetrainer.data.Speaker
 import app.tonetrainer.ui.components.AppBar
 import app.tonetrainer.ui.components.Gap
+import app.tonetrainer.ui.components.HGap
 import app.tonetrainer.ui.components.Labeled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -155,7 +156,12 @@ fun SettingsScreen(onBack: () -> Unit) {
             Toggle("Dicas antes das sessões", prefs.showTips) { prefs.showTips = it }
             Toggle("Tocar o áudio automaticamente", prefs.autoPlay) { prefs.autoPlay = it }
             Toggle("Cores dos tons (1 vermelho, 2 verde, 3 azul, 4 roxo)", prefs.toneColors) { prefs.toneColors = it }
-            Toggle("Aceitar o tom cheio quando o neutro é opcional (书记 shūji ou shūjì)", prefs.optionalNeutral) { prefs.optionalNeutral = it }
+            Toggle(
+                "Aceitar só o tom neutro",
+                prefs.strictNeutral,
+                "Desligado: onde o neutro é opcional, o tom cheio também vale (书记 shūji ou shūjì), como na fala " +
+                    "cuidadosa e em Taiwan. Ligado: só o neutro conta como certo.",
+            ) { prefs.strictNeutral = it }
             Toggle("Mostrar a sílaba (sem tom) na revisão espaçada", prefs.showBaseInSrs) { prefs.showBaseInSrs = it }
             Toggle("Áudio online (palavras de Yue Tan e do Lingua Libre, frases do Tatoeba; ficam em cache)", prefs.allowOnline) { prefs.allowOnline = it }
 
@@ -230,9 +236,13 @@ fun SettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+private fun Toggle(label: String, value: Boolean, help: String? = null, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(label)
+            if (help != null) Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HGap(8)
         Switch(checked = value, onCheckedChange = onChange)
     }
 }

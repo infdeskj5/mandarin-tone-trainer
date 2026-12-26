@@ -114,12 +114,14 @@ class DataTest {
         assertEquals(listOf(emptySet<Int>(), emptySet<Int>()), opt("妈妈", "ma1 ma5"))
         assertEquals(listOf(emptySet<Int>(), emptySet<Int>()), opt("我们", "wo3 men5"))
         assertEquals(listOf(emptySet<Int>(), emptySet<Int>()), opt("椅子", "yi3 zi5"))
-        // grading accepts both, and can be switched off
+        // grading accepts both by default; "Aceitar só o tom neutro" (off by default) accepts only the neutral
         val syls = Pinyin.parse("shu1 ji5")
+        assertEquals(false, app.prefs.strictNeutral)
         assertEquals(setOf(5, 4), Grading.word("书记", syls)[1])
-        app.prefs.optionalNeutral = false
+        app.prefs.strictNeutral = true
         assertEquals(setOf(5), Grading.word("书记", syls)[1])
-        app.prefs.optionalNeutral = true
+        assertEquals(null, Grading.neutralNote("书记", syls))
+        app.prefs.strictNeutral = false
     }
 
     @Test fun neutralDrill() {

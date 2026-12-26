@@ -16,7 +16,7 @@ App Android (Kotlin + Jetpack Compose) para aprender a **ouvir** os tons do mand
 
 Antes de cada sessão aparecem **dicas de escuta**: contornos, meio 3º tom, 2º × 3º, **轻声** (tom neutro e sua altura conforme o tom anterior), sandhi 3+3, 不, 一, erhua, -n × -ng, aspiração…
 
-**Sandhi na correção:** a resposta vale com o tom do dicionário ou com o tom falado: 3+3 → 2+3 (inclusive em sequências), 不 → bú antes do 4º tom, 一 → yí / yì. Onde o neutro é opcional (书记 shūji ou shūjì; não em partículas, sufixos, reduplicações ou palavras como 东西 em que o neutro muda o sentido), o tom cheio também vale — dá para desligar nas configurações. Sílabas neutras isoladas (们, 呀) não aparecem nos exercícios.
+**Sandhi na correção:** a resposta vale com o tom do dicionário ou com o tom falado: 3+3 → 2+3 (inclusive em sequências), 不 → bú antes do 4º tom, 一 → yí / yì. Onde o neutro é opcional (书记 shūji ou shūjì; não em partículas, sufixos, reduplicações ou palavras como 东西 em que o neutro muda o sentido), o tom cheio também vale. Para aceitar só o neutro, ligue **Aceitar só o tom neutro** nas configurações (desligado por padrão). Sílabas neutras isoladas (们, 呀) não aparecem nos exercícios.
 
 ## Ciência aplicada
 
